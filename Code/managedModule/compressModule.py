@@ -12,7 +12,7 @@ def compressImageHelper(filePath, outDir, resamplingAlgorithm,
     """Helper function to access compressImage when doing compressSample"""
     if isinstance(filePath, bytes):
         filePath = io.BytesIO(filePath)
-    cConn.send(compressImage(filePath, outDir, resamplingAlgorithm, megaPixel, quality, False))
+    cConn.send(compressImage(filePath, outDir, resamplingAlgorithm, megaPixel, quality, 'JPEG', False))
     cConn.close()
 
 def compressImage(filePath, outDir, resamplingAlgorithm=1,
@@ -43,7 +43,12 @@ def compressImage(filePath, outDir, resamplingAlgorithm=1,
 
     else:
         processStats['compressionStatus'] = 2
-        return (processStats['compressionStatus'], processStats['fileSizeAkhir'], processStats['penghematanUkuran'], outPath, processStats['fileDeleted'], fileName)
+        return (processStats['compressionStatus'], 
+                processStats['fileSizeAkhir'], 
+                processStats['penghematanUkuran'], 
+                outPath, 
+                processStats['fileDeleted'], 
+                fileName)
 
     try:
         imgObj = Image.open(filePath)
@@ -75,9 +80,10 @@ def compressImage(filePath, outDir, resamplingAlgorithm=1,
         if deleteOriginal:
             os.remove(filePath)
             processStats['fileDeleted'] = 1
-
         return (processStats['compressionStatus'], processStats['fileSizeAkhir'], processStats['penghematanUkuran'], outPath, processStats['fileDeleted'], fileName)
 
-    except Exception:
+    except Exception as e:
         processStats['compressionStatus'] = 2
+        print(e)
+        print(processStats['compressionStatus'], processStats['fileSizeAkhir'], processStats['penghematanUkuran'], outPath, processStats['fileDeleted'], fileName)
         return (processStats['compressionStatus'], processStats['fileSizeAkhir'], processStats['penghematanUkuran'], outPath, processStats['fileDeleted'], fileName)
