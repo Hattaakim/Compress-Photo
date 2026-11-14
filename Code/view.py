@@ -1,9 +1,20 @@
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QComboBox, QFileDialog, QGraphicsScene, QGraphicsView, QMainWindow, QMessageBox, QStyledItemDelegate, QTableView, QTreeView
-from PySide6.QtCore import QEvent, QFile, QIODevice, QModelIndex, QObject, QRegularExpression, QSize, QStandardPaths, QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap, QRegularExpressionValidator, QStandardItem, QStandardItemModel
-from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from PySide6.QtSql import QSqlTableModel
-import sys, os, math, shiboken6, gc, subprocess, pillow_heif, io, tempfile
+from PySide6.QtWidgets import (QAbstractItemView, 
+                               QApplication, QFileDialog, 
+                               QGraphicsScene, QGraphicsView, 
+                               QMainWindow, QMessageBox, 
+                               QStyledItemDelegate, QTableView, 
+                               QTreeView, QSystemTrayIcon, QMenu)
+from PySide6.QtCore import (QCoreApplication, QEvent, QFile, 
+                            QIODevice, QModelIndex, 
+                            QObject, QSize, QStandardPaths, 
+                            QThread, QTimer, Qt, Signal)
+from PySide6.QtGui import (QIcon, QImage, QAction,
+                           QPainter, QPixmap, QStandardItem, 
+                           QStandardItemModel)
+from PySide6.QtNetwork import (QLocalServer, QLocalSocket)
+from PySide6.QtSql import (QSqlRecord, QSqlTableModel)
+
+import sys, os, math, shiboken6, gc, subprocess, pillow_heif, io, tempfile, webbrowser, pathlib
 from datetime import datetime
 from dataclasses import dataclass
 from typing import Literal, Callable
@@ -19,7 +30,10 @@ from managedModule import backend, compressModule
 from assets import resources
 
 ######### Window ##########
-from windowModule import MainWindow, selectNewFile, PerfSettingCPU, CompressSettings, pictureSample, compressConfirmation
+from windowModule import (MainWindow, selectNewFile, 
+                          PerfSettingCPU, CompressSettings, 
+                          pictureSample, compressConfirmation, 
+                          aboutApp, deleteConfirmation)
 
 ######### Global Const #########
 APPID = "Compress Foto@hattaakim"
@@ -41,60 +55,10 @@ class saveFormatDictStruct:
     formatSystem: str
 
 ######### Internal Functions ##########
-def showInfo(parent, judul:str, 
-             pesan:str, 
-             ikon:Literal["info", "warning", 
-                          "error", "question"]):
-    """Fungsi buat memunculkan dialog info pakai Qt"""
-    ikonMap = {
-        "info": QMessageBox.Icon.Information,
-        "warning": QMessageBox.Icon.Warning,
-        "error": QMessageBox.Icon.Critical,
-        "question": QMessageBox.Icon.Question
-    }
-    msgBox = QMessageBox(parent)
-    msgBox.setWindowTitle(judul)
-    msgBox.setText(pesan)
-    msgBox.setWindowModality(Qt.WindowModality.ApplicationModal)
-    msgBox.setIcon(
-        ikonMap.get(ikon, QMessageBox.Icon.Information)
-    )
-    msgBox.setStandardButtons(QMessageBox.StandardButton.Ok)
-    return msgBox.exec()
-
 def makeStandardItem(text, alignment=Qt.AlignmentFlag.AlignCenter):
     item = QStandardItem(text)
     item.setTextAlignment(alignment)
     return item
-
-def bringQuestion(parent, judul:str,
-                  pesan:str, ikon:Literal["info", "warning",
-                                          "error", "question"],
-                                          tombol1:Literal["yes", "no"],
-                                          tombol2:Literal["yes", "no"]):
-    """Fungsi buat memunculkan dialog pertanyaan di QT"""
-    ikonMap = {
-        "info": QMessageBox.Icon.Information,
-        "warning": QMessageBox.Icon.Warning,
-        "error": QMessageBox.Icon.Critical,
-        "question": QMessageBox.Icon.Question
-    }
-    tombolMap = {
-        "yes": QMessageBox.StandardButton.Yes,
-        "no": QMessageBox.StandardButton.No,
-        "ok": QMessageBox.StandardButton.Ok
-    }
-    msgBox = QMessageBox(parent)
-    msgBox.setWindowTitle(judul)
-    msgBox.setText(pesan)
-    msgBox.setWindowModality(Qt.WindowModality.ApplicationModal)
-    msgBox.setIcon(
-        ikonMap.get(ikon, QMessageBox.Icon.Information)
-    )
-    msgBox.setStandardButtons(
-        tombolMap.get(tombol1) | tombolMap.get(tombol2)
-    )
-    return msgBox.exec()
 
 def chooseFiles(parent, judul:str):
     """Buat memunculkan dialog file choose besar, khusus extension gambar"""
@@ -364,8 +328,9 @@ class LineEditDragnDropFolder(QObject):
                             self.lineEdit.setToolTip("")
 
                     else:
-                        showInfo(self.parent, "Ups, ada kesalahan", "Folder yang kamu pilih harus merupakan folder (bukan file). Silahkan dicoba lagi!",
-                                 'info')
+                        MM_.showMsg(self.parent, "Ups, ada kesalahan",
+                                    "Folder yang kamu pilih harus merupakan folder (bukan file). Silahkan coba lagi!",
+                                    QMessageBox.Icon.Information, QMessageBox.StandardButton.Ok)
                     event.acceptProposedAction()
                     return True
         return False
@@ -412,8 +377,8 @@ class LineEditDragnDropFile(QObject):
                         self.mainApp.processBeforeImage()
 
                     else:
-                        showInfo(self.mainApp, "Oops... Ada Kesalahan", "Ada beberapa potensi kesalahan:\n1. File yang Anda pilih sama dengan file sebelumnya\n2. Ekstensi file tidak didukung\n3. File tidak ada\nSilahkan verifikasi ulang ya!",
-                                 'info')
+                        MM_.showMsg(self.mainApp, "Oops... Ada Kesalahan", "Ada beberapa potensi kesalahan:\n1. File yang Anda pilih sama dengan file sebelumnya\n2. Ekstensi file tidak didukung\n3. File tidak ada\nSilahkan verifikasi ulang ya!",
+                                    QMessageBox.Icon.Information, QMessageBox.StandardButton.Ok)
                     event.acceptProposedAction()
                     return True
         return super().eventFilter(watched, event)
@@ -464,6 +429,38 @@ class GraphicsViewScale(QObject):
             return False
         return super().eventFilter(watched, event)
 
+class MessageBoxManager:
+    """Message Box Manager Instance
+    Each msgbox must be started with this code"""
+    def __init__(self):
+        self.activeBox: dict[str, QMessageBox] = {}
+    
+    def showMsg(self, parent,
+                title, text, icon:QMessageBox.Icon=QMessageBox.Icon.Information,
+                buttons:QMessageBox.StandardButton=QMessageBox.StandardButton.Ok):
+        """Tampilkan messagebox dengan modular tanpa mengalami dua message box yang same instance"""
+        def cleanUp(key:str, box:QMessageBox):
+            if self.activeBox.get(key, None) == box:
+                self.activeBox.pop(key, box)
+
+        existing = self.activeBox.get(title, None)
+        if existing != None:
+            existing.raise_()
+            existing.activateWindow()
+            existing.showNormal()
+            return existing.result()
+
+        else:
+            msgBox = QMessageBox(parent)
+            msgBox.setWindowTitle(title)
+            msgBox.setText(text)
+            msgBox.setIcon(icon)
+            msgBox.setStandardButtons(buttons)
+            msgBox.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+            self.activeBox[title] = msgBox
+            msgBox.finished.connect(lambda: cleanUp(title, msgBox))
+            return msgBox.exec()
+
 class WindowManager:
     """Window Manager Instance"""
     def __init__(self):
@@ -476,6 +473,9 @@ class WindowManager:
             self.allWindow[wClass] = wClass(*args, **kwargs)
 
         window = self.allWindow[wClass]
+        window.show()
+        window.raise_()
+        window.activateWindow()
         return window
 
     def closeWindow(self, wClass):
@@ -484,7 +484,8 @@ class WindowManager:
             try:
                 shiboken6.delete(self.allWindow[wClass])
             except RuntimeError as e:
-                showInfo(None, "C++ Object Error", f"{e}", 'error')
+                MM_.showMsg(None, "C++ Object Error", f"{e}",
+                QMessageBox.Icon.Critical, QMessageBox.StandardButton.Ok)
                 pass
             del self.allWindow[wClass]
             gc.collect()
@@ -522,26 +523,20 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         self.treeModel = QStandardItemModel(self)
         self.pageNavRoot = self.treeModel.invisibleRootItem()
 
-        #### Const For Table Model ####
-        self.currentTableModel = 0
-        self.currentRowClicked = None
-
         #### Const For SQL Database ####
         self.sqlDb = backend.QNativeFileDatabase()
-
         #### Const For User Personalization .json ####
         self.userPersonalization = backend.UserPersonalization(self.appPathJustDir)
-
         #### Const For Start On Boot ####
         self.startOnBoot = backend.QNativeBootStart(self.appFullPath)
-
-        #### Const For Parallelism Workers ####
-        self.numWorkers = 0
+        #### Const For Windows API ecoQOS ####
+        self.ecoQOS = backend.ecoQOS()
 
         #### CONST For SQL Table Model ####
+        self.currentRowClicked = None
+        self.currentTableModel = 0
         self.sqlTableModel = QSqlTableModel(self, db=self.sqlDb.fileDatabase)
         self.sqlTableModel.setEditStrategy(QSqlTableModel.EditStrategy.OnManualSubmit)
-        self._reloadTableStatus = 0
         self.allTableModel = {
             0: allTableModelStruct(name="fileJobTable", init_delegate=self.fileJobTableDelegateInit,
                                    enabledButton=[self.addJob, self.deleteSelected, self.startVerify, self.revealFile], 
@@ -577,11 +572,12 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         #### CONST FOR showInfo/bringQuestion Between different currentTableModel ####
         self.msgDeleteSelectedRow = ("Anda yakin ingin menghapus file ini dari daftar file? File asli Anda tidak akan terhapus dan file ini akan masuk ke dalam daftar 'Batal Diproses'", 
                                      "File ini telah diverifikasi dan siap untuk dikompresi. Anda tetap ingin menghapusnya?", 
-                                     "Anda ingin menghapus file hasil kompresi ini", 
+                                     "Dialog konfirmasi akan terbuka untuk mengonfirmasi tindakan ini!", 
                                      "Foto ini telah ditolak sistem dan tidak dapat diproses lebih lanjut. Ingin menghapusnya dari daftar file? File asli Anda tidak akan terhapus.", 
                                      "Anda yakin untuk menghapus permanen file ini dari daftar file? File asli Anda tidak akan terpengaruh.")
 
-        #### CONST FOR Universal Async Process ####
+        #### CONST FOR Universal Async Paralelism Process ####
+        self.numWorkers = 0
         self.pool = None
         self.heavyThreadLoaderStatus = 0
         
@@ -601,6 +597,14 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         self.doneCompressionCount = 0
         self.compressionFileCount = 0
 
+        #### CONST FOR HEAVY THREAD LOADER ####
+        self.allProgressWidget = (self.runningProgress, self.runningProgressBar,
+                                  self.RunningProgressCaption)
+        self.intensiveLoadTable = False
+        self.allAsyncTimer = {1: [self.timerCheckVFIPC, self.timerUpdateVerifyTable],
+                              2: [self.timerCheckCompressIPC, self.timerUpdateCompressTable]}
+        self.allTimerTick = (100, 1000)
+
         #### CONST The Table ####
         self.universalTableView.setModel(self.sqlTableModel)
         self.universalTableView.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -609,7 +613,6 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         #### CONST the Window ####
         self.setWindowIcon(QIcon(self.appIcon))
         self.setWindowTitle("Kompresi Gambar")
-        self.setWindowModality(Qt.WindowModality.ApplicationModal)
 
         #### CONST SaberPushButton ####
         self.saberButtonFiler = SaberButtonFilter(self.saberPButton, self)
@@ -624,12 +627,20 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         #### CONST For QAction Performa ####
         self.perfSettings = {0: [self.cpuThreadAuto, self.cpuThreadUserSet],
                         1: [self.autoStartOff, self.autoStartOn]}
+        
+        #### CONST For System Tray ####
+        self.systemTray = QSystemTrayIcon(self)
+        self.allTrayIcon = [":/hs_addJobIcon1", ":/hs_compressSettings1",
+                            ":/hs_startVerify1", ":/hs_startCompress1",
+                            ":/st_showApp", ":/st_closeApp", ":/st_aboutApp"]
 
         #### INIT FIRST START ####
         self.initSaberPushButton()
         self.initTreePageNavigator()
+        self.initAsyncService()
         self.changePage("Foto Baru", 0)
         self.initUserSettings()
+        self.initSystemTray()
 
         #### SIGNAL AND SLOT for Page Navigator ####
         self.pageNavigator.clicked.connect(self.pageNavigatorClicked)
@@ -650,6 +661,12 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         self.autoStartOn.triggered.connect(self.enableAutoStart)
         self.autoStartOff.triggered.connect(self.disableAutoStart)
 
+        #### SIGNAL AND SLOT for QAction::minimkan ke baki ####
+        self.actionMinimkan_Aplikasi_ke_Baki.triggered.connect(self.systemTraySettings)
+
+        #### SIGNAL AND SLOT for QAction::aboutApp ####
+        self.actionTentang_Aplikasi.triggered.connect(self.aboutApp)
+
         #### SIGNAL AND SLOTS FOR TOP BAR PushButton ####
         self.addJob.clicked.connect(self.openAddJobWindow)
         self.deleteSelected.clicked.connect(self.deleteSelectedRow)
@@ -658,7 +675,7 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         self.compressSettings.clicked.connect(self.openCompressSettings)
         self.startCompress.clicked.connect(self.startCompression)
         self.revealFile.clicked.connect(self.revealFileOnFE)
-        self.reloadTable.clicked.connect(self.forceUpdateTable)
+        self.reloadTable.clicked.connect(lambda: self.forceUpdateTable(isManuallyCalled=True))
 
         #### SIGNAL & SLOTS FOR UNIVERSALTABLEVIEW ####
         self.universalTableView.clicked.connect(self.universalTableRowClicked)
@@ -681,6 +698,7 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         """Prepare pengaturan pengguna"""
         userThreadPref = self.userPersonalization.getUserConfig("perfSettings",0)
         autoStart = self.userPersonalization.getUserConfig("autoStart", 0)
+        minimizeTray = self.userPersonalization.getUserConfig('minimizeTray',0)
         for key, qActList in self.perfSettings.items():
             for qAct in qActList:
                 qAct.setChecked(False)
@@ -690,6 +708,11 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
             elif key == 1:
                 qActList[autoStart].setChecked(True)
 
+        if minimizeTray == 1:
+            self.actionMinimkan_Aplikasi_ke_Baki.setChecked(True)
+        else:
+            self.actionMinimkan_Aplikasi_ke_Baki.setChecked(False)
+
         self.numWorkers = max(1, cpu_count()-2) if self.userPersonalization.getUserConfig("perfSettings",0) == 0 else self.userPersonalization.getUserConfig("perfSettings",1)
 
     def initSaberPushButton(self):
@@ -698,6 +721,51 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
             key.installEventFilter(self.saberButtonFiler)
             key.setIcon(QIcon(listOfDir[0]))
             key.setIconSize(QSize(30,30))
+
+    def initAsyncService(self):
+        """Siapkan fitur untuk menampilkan proses async (progress bar dan kawan kawan)"""
+        self.runningProgressBar.setValue(0)
+        for qObject in self.allProgressWidget:
+            qObject.setVisible(False)
+    
+    def initSystemTray(self):
+        """Fungsi untuk mempersiapkan struktur tampilan
+        baki sistem"""
+        self.systemTray.setIcon(QIcon(self.appIcon))
+        self.systemTray.activated.connect(self.systemTrayActivationSignal)
+        self.systemTray.setToolTip("Halo, saya masih disini. Klik ikon sekali untuk membuka aplikasi!")
+
+        trayMenu = QMenu()
+        addFile = QAction("Tambah File atau Folder", self)
+        addFile.triggered.connect(self.openAddJobWindow)
+
+        startVerify = QAction("Verifikasi File", self)
+        startVerify.triggered.connect(self.startVerifyFile)
+
+        compressSettings = QAction("Pengaturan Kompresi", self)
+        compressSettings.triggered.connect(self.openCompressSettings)
+
+        startCompress = QAction("Mulai Kompresi", self)
+        startCompress.triggered.connect(self.startCompression)
+
+        showApp = QAction("Buka Aplikasi", self)
+        showApp.triggered.connect(self.showApps)
+
+        closeApp = QAction("Tutup Aplikasi", self)
+        closeApp.triggered.connect(lambda: self.closeWindow(forceClose=True))
+
+        aboutApp = QAction("Tentang Aplikasi", self)
+        aboutApp.triggered.connect(self.aboutApp)
+
+        allAction = [addFile, startVerify, compressSettings, startCompress,
+                    showApp, closeApp, aboutApp]
+        for i, icon in enumerate(self.allTrayIcon):
+            allAction[i].setIcon(QIcon(icon))
+            if i in (3,5):
+                trayMenu.addSeparator()
+            trayMenu.addAction(allAction[i])
+
+        self.systemTray.setContextMenu(trayMenu)
     
     #####=====================APPS INTERNAL FUNCTION=========================######
     #####===================== FUNGSI UNTUK NAVIGASI HALAMAN =========================#####
@@ -721,7 +789,7 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         self.sqlTableModel.setTable(tableStruct.name)
         self.universalTableView.setModel(self.sqlTableModel)
         tableStruct.init_delegate()
-        self.forceUpdateTable()
+        self.forceUpdateTable(isManuallyCalled=True)
 
         for i, (header, colWidth) in enumerate(self.allTableHeader[self.currentTableModel].items()):
             self.sqlTableModel.setHeaderData(i, Qt.Orientation.Horizontal, header)
@@ -759,11 +827,26 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
     def cpuSetByUser(self):
         """Ketika pengguna mau set penggunaan CPUnya sendiri"""
         self.cpuThreadUserSet.setChecked(False)
-        showInfo(self, "Peringatan Di Awal", "Pengaturan ini berpengaruh terhadap performa aplikasi dan stabilitas sistem Anda. Harap ubah dengan hati-hati!",
-                 'info')
+        MM_.showMsg(self, "Peringatan Di Awal","Pengaturan ini berpengaruh terhadap performa aplikasi dan stabilitas sistem Anda. Harap ubah dengan hati-hati!",
+                    QMessageBox.Icon.Question, QMessageBox.StandardButton.Ok)
         cpuSetWindow = WM_.openWindow(CPUSettings, self.userPersonalization)
-        cpuSetWindow.show()
         cpuSetWindow.doneAction.connect(self.initUserSettings)
+
+    def systemTraySettings(self):
+        """Mengatur apakah user mau kalau aplikasi disleep ke system tray"""
+        self.actionMinimkan_Aplikasi_ke_Baki.setChecked(False)
+        minimizeTray = self.userPersonalization.getUserConfig('minimizeTray',0)
+        if minimizeTray == 0:
+            jawaban = MM_.showMsg(self, "Minimkan Ke Baki",
+                                    "Setelah Anda menekan tombol [Close] pada jendela, aplikasi akan diminimkan ke baki sistem (system tray) untuk masuk ke dalam mode hemat daya secara perlahan alih-alih tertutup. Dengan demikian, aplikasi akan terbuka lebih cepat saat Anda ingin memakainya lagi. Ingin melanjutkan?",
+                                    QMessageBox.Icon.Information, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if jawaban == QMessageBox.Yes:
+                self.userPersonalization.editUserConfig('minimizeTray', 0, 1)
+                self.initUserSettings()
+
+        elif minimizeTray == 1:
+            self.userPersonalization.editUserConfig('minimizeTray', 0,0)
+            self.initUserSettings()
 
     #####===================== FUNGSI KHUSUS DI QAction (Auto Start) =============================######
     def enableAutoStart(self):
@@ -780,12 +863,43 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         self.userPersonalization.editUserConfig('autoStart', 0, 0)
         self.initUserSettings()
     
+    def showApps(self):
+        """Tunjukkan kembali aplikasi yang diminimkan ke baki sistem"""
+        try:
+            self.ecoQOS.setPowerMode(1)
+        except Exception as e:
+            MM_.showMsg(self, "Terjadi Kesalahan - API Windows",
+                        f"{e}", QMessageBox.Icon.Warning, QMessageBox.StandardButton.Ok)
+        self.show()
+        self.raise_()
+    
+    def systemTrayActivationSignal(self, reason):
+        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+            if not self.isVisible():
+                self.showApps()
+
+            else:
+                try:
+                    self.ecoQOS.setPowerMode(0)
+                except Exception as e:
+                    MM_.showMsg(self, "Terjadi Kesalahan - API Windows",
+                                f"{e}", QMessageBox.Icon.Warning,
+                                QMessageBox.StandardButton.Ok)
+                self.hide()
+
+        elif reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+            self.closeWindow(forceClose=True)
+
+    #####===================== FUNGSI KHUSUS DI QAction (Tentang Aplikasi) ==========================#####
+    def aboutApp(self):
+        """Buka laman tentang aplikasi"""
+        _aboutApp = WM_.openWindow(TentangAplikasi)
+    
     #####=========================== FUNGSI TOMBOL NEON (DIURUTKAN) =================================#####
     #####=========================== FUNGSI TOMBOL TAMBAH FILE/FOLDER ===============================#####
     def openAddJobWindow(self):
         """Membuka jendela Add Job Window dan menambahkan trigger doneAction"""
         _w = WM_.openWindow(PilihFileAtauFolder, self.sqlDb)
-        _w.show()
         _w.doneAction.connect(self.closeAddJobWindow)
 
     def closeAddJobWindow(self):
@@ -801,11 +915,12 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
     def deleteSelectedRow(self):
         """Saat pengguna menekan row dan memencet delete"""
         if self.currentRowClicked != None:
-            jawaban = bringQuestion(self, "Konfirmasi", self.msgDeleteSelectedRow[self.currentTableModel],
-                                    'question', 'yes', 'no')
+            jawaban = MM_.showMsg(self, "Konfirmasi", self.msgDeleteSelectedRow[self.currentTableModel],
+                                    QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if jawaban == QMessageBox.Yes:
+                tableRecord = self.sqlTableModel.record(self.currentRowClicked)
                 if self.currentTableModel in (0,1):
-                    currentFileDir = self.sqlTableModel.record(self.currentRowClicked).value("fileDir")
+                    currentFileDir = tableRecord.value("fileDir")
                     self.sqlDb.executeQuery(
                         querySQL=f"INSERT INTO photoCancelledTable(fileName, fileDir, fileExt) SELECT fileName, fileDir, fileExt FROM {self.allTableModel[self.currentTableModel].name} WHERE fileDir = ?",
                         params=[currentFileDir]
@@ -814,13 +929,16 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
                         querySQL=f"UPDATE photoCancelledTable SET dateDeleted = ? WHERE fileDir = ?",
                         params=[datetime.now().strftime("%d/%m/%Y %H:%M:%S"), currentFileDir]
                     )
-                self.sqlTableModel.removeRow(self.currentRowClicked)
-                self.sqlTableModel.submitAll()
+                    self.sqlTableModel.removeRow(self.currentRowClicked)
+                    self.sqlTableModel.submitAll()
+
+                elif self.currentTableModel == 2:
+                    _ow = WM_.openWindow(KonfirmasiHapusHasil, tableRecord, self.sqlDb)
 
             self.currentRowClicked = None
             self.universalTableView.clearSelection()
             self.universalTableView.clearFocus()
-            self.sqlTableModel.select()
+            self.forceUpdateTable(True)
     
     #####=================================== FUNGSI TOMBOL RECYCLE =================================#####
     def cancelDelete(self):
@@ -835,12 +953,14 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
                     querySQL="INSERT INTO fileJobTable(fileName, fileDir, fileExt) SELECT fileName, fileDir, fileExt FROM photoCancelledTable WHERE fileDir = ?",
                     params=[currentFileDir]
                 )
-                showInfo(self, "Informasi: File Direstorasi",
-                        f"File {os.path.basename(currentFileDir)} telah dipindahkan menuju tabel 'Foto Baru'!", 'info')
+                MM_.showMsg(self, "Informasi: File Direstorasi",
+                            f"File {os.path.basename(currentFileDir)} telah dipindahkan menuju tabel 'Foto Baru'!",
+                            QMessageBox.Icon.Information, QMessageBox.StandardButton.Ok)
 
             else:
-                showInfo(self, "Informasi: File Gagal Direstorasi",
-                        f"File {os.path.basename(currentFileDir)} sudah ada pada tabel 'Foto Baru' atau file tersebut sudah dihapus. Lakukan verifikasi mandiri!", 'warning')
+                MM_.showMsg(self, "Informasi: File Gagal Direstorasi",
+                            f"File {os.path.basename(currentFileDir)} sudah ada pada tabel 'Foto Baru' atau file tersebut sudah dihapus. Lakukan verifikasi mandiri!",
+                            QMessageBox.Icon.Warning, QMessageBox.StandardButton.Ok)
                 
             self.sqlDb.executeQuery(querySQL="DELETE FROM photoCancelledTable WHERE fileDir = ?", params=[currentFileDir])
             self.currentRowClicked = None
@@ -851,45 +971,43 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
     #####================================== FUNGSI TOMBOL MULAI VERIFIKASI FILE ==================================#####
     def startVerifyFile(self):
         """Mulai proses verifikasi file secara asinkron"""
-        if self.currentTableModel == 0:
-            if self.heavyThreadLoaderStatus == 0:
-                self.sqlDb.executeQuery(
-                    querySQL="INSERT INTO verifyFileTable(fileName, fileDir, fileExt) SELECT fileName, fileDir, fileExt FROM fileJobTable"
-                )
-                self.sqlDb.executeQuery(
-                    querySQL="DELETE FROM fileJobTable"
-                )
-                hasil = self.sqlDb.selectQuery(
-                    querySQL="SELECT fileDir FROM verifyFileTable WHERE fileFormat = '-'"
-                )
-                allFileToProcess = [file[0] for file in hasil
-                                    if os.path.isfile(file[0])]
-                if len(allFileToProcess) > 0:
-                    self.changePage("Siap Diproses", 1)
-                    self.verifyFileCount = len(allFileToProcess)
-                    self.pool = Pool(processes=self.numWorkers)
-                    self.heavyThreadLoaderStatus = 1
-                    for file in allFileToProcess:
-                        self.pool.apply_async(backend.verifyImageFile,
-                                            args=(file,), callback=self.verifyFileIPC.put)
-                    self.timerCheckVFIPC.start(100)
-                    self.timerUpdateVerifyTable.start(1000)
+        if self.heavyThreadLoaderStatus == 0:
+            self.sqlDb.executeQuery(
+                querySQL="INSERT INTO verifyFileTable(fileName, fileDir, fileExt) SELECT fileName, fileDir, fileExt FROM fileJobTable"
+            )
+            self.sqlDb.executeQuery(
+                querySQL="DELETE FROM fileJobTable"
+            )
+            hasil = self.sqlDb.selectQuery(
+                querySQL="SELECT fileDir FROM verifyFileTable WHERE fileFormat = '-'"
+            )
+            allFileToProcess = [file[0] for file in hasil
+                                if os.path.isfile(file[0])]
+            if len(allFileToProcess) > 0:
+                self.changePage("Siap Diproses", 1)
+                self.registerAsync(1)
 
-                else:
-                    showInfo(self, "Oops.. Ada Yang Tidak Beres",
-                            "Tidak ada file baru yang harus diverifikasi!", 'info')
-            
+                self.verifyFileCount = len(allFileToProcess)
+                for file in allFileToProcess:
+                    self.pool.apply_async(backend.verifyImageFile,
+                                        args=(file,), callback=self.verifyFileIPC.put)
+                self.runningProgressBar.setRange(0, self.verifyFileCount)
+                self.RunningProgressCaption.setText("Proses Verifikasi Sedang Dimulai")
+
             else:
-                showInfo(self, "CPU: (sambil berkeringat) 'Udah Bang...'",
-                         "Proses berat sedang berjalan dan memakan banyak sumber daya perangkat Anda. Kami tidak ingin menyebabkan perangkat Anda crash dengan menjalankan lebih dari 2 proses berat tersebut.",
-                         'warning')
+                MM_.showMsg(self, "Oops.. Ada yang Tidak Beres",
+                            "Tidak ada file baru yang harus diverifikasi!")
+        
+        else:
+            MM_.showMsg(self, "Oops.. Tidak Diizinkan",
+                        "Proses berat sedang berjalan di dalam aplikasi. Proses baru akan dapat dimulai setelah proses berat terakhir selesai.",
+                        QMessageBox.Icon.Warning)
 
     def checkQueueVerifyFile(self):
         """Sebuah fungsi untuk mengecek IPC dari hasil Asinkronuous verifyFile"""
         while not self.verifyFileIPC.empty():
             hasil = self.verifyFileIPC.get()
             self._bufferVerifikasiFile.append(hasil)
-            self.doneVerifyCount += 1
             if len(self._bufferVerifikasiFile) >= 5:
                 self.sqlDb.executeQuery(
                     querySQL="UPDATE verifyFileTable SET fileExt = ?, fileFormat = ?, isSupported = ?, isNotCorrupted = ?, isNotVirus = ?, fileSize0 = ? WHERE fileName = ?",
@@ -897,126 +1015,130 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
                 )
                 self._bufferVerifikasiFile.clear()
 
-            self.startVerify.setText(f"Memproses:\n{self.doneVerifyCount}/{self.verifyFileCount} File")
+            self.doneVerifyCount += 1
+            self.runningProgressBar.setValue(self.doneVerifyCount)
+            self.RunningProgressCaption.setText(f"{self.doneVerifyCount}/{self.verifyFileCount} Foto Telah Diverifikasi")
             
             if self.doneVerifyCount == self.verifyFileCount:
-                self.timerCheckVFIPC.stop()
-                self.timerUpdateVerifyTable.stop()
-                self.pool.close()
                 if len(self._bufferVerifikasiFile) > 0:
                     self.sqlDb.executeQuery(
                     querySQL="UPDATE verifyFileTable SET fileExt = ?, fileFormat = ?, isSupported = ?, isNotCorrupted = ?, isNotVirus = ?, fileSize0 = ? WHERE fileName = ?",
                     params=self._bufferVerifikasiFile, isMultipleParams=True
                     )
                     self._bufferVerifikasiFile.clear()
-                self.startVerify.setText("Verifikasi\nFile")
+                self.RunningProgressCaption.setText(f"{self.doneVerifyCount} dari {self.verifyFileCount} Foto Lolos Verifikasi!")
+                self.unregisterAsync()
                 self.doneVerifyCount = 0
-                self.heavyThreadLoaderStatus = 0 
-                QTimer.singleShot(1000, self.forceUpdateTable)
+                QTimer.singleShot(1000, lambda: self.forceUpdateTable(True))
 
     #####========================================== FUNGSI TOMBOL BUKA PENGATURAN KOMPRESI ==========================================#####
     def openCompressSettings(self):
         """Buka pengaturan kompresi"""
         window = WM_.openWindow(PengaturanKompresi, self.userPersonalization)
-        window.show()
 
     #####========================================== FUNGSI TOMBOL KOMPRESI FILE ===========================================#####
     def startCompression(self):
         """Fungsi untuk menampilkan summary kompresi sebelum sistem memulai"""
+        _readyToCompress = self.sqlDb.selectQuery(
+            querySQL="SELECT fileDir FROM verifyFileTable WHERE isSupported = 1 AND isNotCorrupted = 1 AND isNotVirus = 1"
+        )
+        allFileToCompress = [file[0] for file in _readyToCompress if os.path.isfile(file[0])]
         if self.heavyThreadLoaderStatus == 0:
-            _compressconfirm = WM_.openWindow(CompressConfirmation, self.userPersonalization, self.sqlDb)
-            _compressconfirm.show()
-            _compressconfirm.doneAction.connect(self.compressionJob)
+            if len(allFileToCompress) > 0:
+                _compressconfirm = WM_.openWindow(CompressConfirmation, self.userPersonalization, self.sqlDb, allFileToCompress)
+                _compressconfirm.doneAction.connect(self.compressionJob)
+            else:
+                MM_.showMsg(self, "Oops.. 0 Job",
+                            "Belum ada file yang siap untuk dikompresi. Silahkan cek kembali atau lakukan verifikasi pada file yang belum diverifikasi!")
 
         else:
-            showInfo(self, "CPU: (keringatan) 'Udah Bang.. jangan'",
-                "Proses berat sedang berjalan dan memakan banyak sumber daya perangkat Anda. Kami tidak ingin menyebabkan perangkat Anda crash dengan menjalankan lebih dari 2 proses berat tersebut.",
-                'warning')
+            MM_.showMsg(self, "Oops.. Tidak Diizinkan",
+                        "Proses berat sedang berjalan di dalam aplikasi. Proses baru akan dapat dimulai setelah proses berat terakhir selesai.",
+                        QMessageBox.Icon.Warning)
+
 
     def compressionJob(self):
         """Mulai kompresi file"""
-        if self.currentTableModel == 1:
-            if self.heavyThreadLoaderStatus == 0:
-                self.sqlDb.executeQuery(
-                    querySQL="""INSERT INTO compressedFileTable(fileName, fileDir, fileExt, fileFormat, isSupported, isNotCorrupted, isNotVirus, fileSize0)
+        hariIni = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+
+        allQueryNonParams = (
+"""INSERT INTO compressedFileTable(fileName, fileDir, fileExt, fileFormat, isSupported, isNotCorrupted, isNotVirus, fileSize0)
 SELECT fileName, fileDir, fileExt, fileFormat, isSupported, isNotCorrupted, isNotVirus, fileSize0 FROM verifyFileTable
-WHERE isSupported = 1 AND isNotCorrupted = 1 AND isNotVirus = 1"""
-                )
-                self.sqlDb.executeQuery(
-                    querySQL="""INSERT INTO photoRejectedTable(fileName, fileDir, fileExt, fileFormat, isSupported, isNotCorrupted, isNotVirus)
+WHERE isSupported = 1 AND isNotCorrupted = 1 AND isNotVirus = 1""",
+"""INSERT INTO photoRejectedTable(fileName, fileDir, fileExt, fileFormat, isSupported, isNotCorrupted, isNotVirus)
 SELECT fileName, fileDir, fileExt, fileFormat, isSupported, isNotCorrupted, isNotVirus FROM verifyFileTable
-WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1"""
-                )
-                hariIni = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
-                self.sqlDb.executeQuery(
-                    querySQL="UPDATE photoRejectedTable SET dateRejected = ?",
-                    params=(hariIni,)
-                )
-                self.sqlDb.executeQuery(
-                    querySQL="DELETE FROM verifyFileTable"
-                )
-                hasil = self.sqlDb.selectQuery(
-                    querySQL="SELECT fileDir FROM compressedFileTable"
-                )
-                allFileToCompress = [file[0] for file in hasil
-                                     if os.path.isfile(file[0])]
-                if len(allFileToCompress) > 0:
-                    self.compressionFileCount = len(allFileToCompress)
-                    mpSettings = 1_000_000*self.userPersonalization.getUserConfig('compressSettings',0)
-                    photoQualitySettings = self.userPersonalization.getUserConfig('compressSettings',1)
-                    saveLocation = self.userPersonalization.getUserConfig('compressSettings',2)
-                    saveFormat = self.userPersonalization.getUserConfig('compressSettings',3)
-                    deleteOriFile = self.userPersonalization.getUserConfig('compressSettings', 4)
-                    resamplingAlgorithm = self.userPersonalization.getUserConfig('compressSettings', 5)
+WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1""",
+"""DELETE FROM verifyFileTable"""
+        )
+        for q in allQueryNonParams:
+            self.sqlDb.executeQuery(q)
+        self.sqlDb.executeQuery(querySQL="UPDATE photoRejectedTable SET dateRejected = ?",
+                                params=(hariIni,))
+        hasil = self.sqlDb.selectQuery(querySQL="SELECT fileDir FROM compressedFileTable")
+        allFileToCompress = [file[0] for file in hasil
+                                if os.path.isfile(file[0])]
+        self.compressionFileCount = len(allFileToCompress)
+        
+        if self.compressionFileCount > 0:
+            self.compressionFileCount = len(allFileToCompress)
+            defaultSaveDir = os.path.join(os.environ["USERPROFILE"], "Downloads")
 
-                    self.changePage("Selesai Diproses", 2)
-                    self.heavyThreadLoaderStatus = 1
-                    self.pool = Pool(processes=self.numWorkers)
-                    for file in allFileToCompress:
-                        self.pool.apply_async(compressModule.compressImage,
-                                              args=(file, saveLocation, resamplingAlgorithm,
-                                                    mpSettings, photoQualitySettings, saveFormat,
-                                                    bool(deleteOriFile)), callback=self.compressFileIPC.put)
-                    self.timerCheckCompressIPC.start(100)
-                    self.timerUpdateVerifyTable.start(1000)
+            mpSettings = 1_000_000*self.userPersonalization.getUserConfig('compressSettings',0)
+            photoQualitySettings = self.userPersonalization.getUserConfig('compressSettings',1)
+            saveLocation = self.userPersonalization.getUserConfig('compressSettings',2)
+            saveFormat = self.userPersonalization.getUserConfig('compressSettings',3)
+            deleteOriFile = self.userPersonalization.getUserConfig('compressSettings', 4)
+            resamplingAlgorithm = self.userPersonalization.getUserConfig('compressSettings', 5)
 
-                else:
-                    showInfo(self, "Oops.. Kami Menemukan Sesuatu",
-                             "Tidak ada file yang siap untuk dikompresi. Silahkan cek kembali, ya!", 'info')
+            if saveLocation == defaultSaveDir:
+                saveLocation = os.path.join(defaultSaveDir, f"Compressed-{datetime.now().strftime("%d%m%Y-%H%M%S")}")
+                os.makedirs(saveLocation, exist_ok=True)
+            
+            self.changePage("Selesai Diproses", 2)
+            self.registerAsync(2)
+            self.runningProgressBar.setRange(0, self.compressionFileCount)
+            self.RunningProgressCaption.setText("Proses Kompresi Sedang Dimulai")
 
-            else:
-                showInfo(self, "CPU: (keringatan) 'Udah Bang.. jangan'",
-                         "Proses berat sedang berjalan dan memakan banyak sumber daya perangkat Anda. Kami tidak ingin menyebabkan perangkat Anda crash dengan menjalankan lebih dari 2 proses berat tersebut.",
-                         'warning')
+            for file in allFileToCompress:
+                self.pool.apply_async(compressModule.compressImage,
+                                        args=(file, saveLocation, resamplingAlgorithm,
+                                        mpSettings, photoQualitySettings, saveFormat,
+                                        bool(deleteOriFile)), callback=self.compressFileIPC.put)
+
+        else:
+            MM_.showMsg(self, "Oops.. Kami Menemukan Sesuatu",
+                        "Tidak ada file yang siap untuk dikompresi. Silahkan cek kembali ya!")
 
     def checkQueueStartCompression(self):
         """Fungsi untuk mengecek IPC dari hasil async startCompression"""
         while not self.compressFileIPC.empty():
             hasil = self.compressFileIPC.get()
             self._bufferCompressFile.append(hasil)
-            self.doneCompressionCount += 1
             if len(self._bufferCompressFile) >= 5:
                 self.sqlDb.executeQuery(
                     querySQL="update compressedFileTable SET compressStatus = ?, fileSize1 = ?, sizeReduced = ?, savePath = ?, isDeleted = ? WHERE fileName = ?", 
                     params=self._bufferCompressFile, isMultipleParams=True
                 )
                 self._bufferCompressFile.clear()
-            self.startCompress.setText(f"Mengompresi:\n{self.doneCompressionCount}/{self.compressionFileCount} File")
+
+            self.doneCompressionCount += 1
+            self.runningProgressBar.setValue(self.doneCompressionCount)
+            self.RunningProgressCaption.setText(f"{self.doneCompressionCount}/{self.compressionFileCount} Foto Telah Dikompresi")
 
             if self.doneCompressionCount == self.compressionFileCount:
-                self.timerCheckCompressIPC.stop()
-                self.timerUpdateCompressTable.stop()
-                self.pool.close()
                 if len(self._bufferCompressFile) > 0:
                     self.sqlDb.executeQuery(
                         querySQL="update compressedFileTable SET compressStatus = ?, fileSize1 = ?, sizeReduced = ?, savePath = ?, isDeleted = ? WHERE fileName = ?", 
                         params=self._bufferCompressFile, isMultipleParams=True
                     )
                     self._bufferCompressFile.clear()
-                self.startCompress.setText("Mulai\nKompresi")
+                totalPenghematan = self.sqlDb.selectQuery(
+                    querySQL="SELECT SUM(sizeReduced) FROM compressedFileTable WHERE compressStatus = 1"
+                )
+                self.RunningProgressCaption.setText(f"Proses Selesai! Anda Menghemat {humanReadableSize(totalPenghematan[0][0])}")
+                self.unregisterAsync()
                 self.doneCompressionCount = 0
-                self.heavyThreadLoaderStatus = 0
-                QTimer.singleShot(1000, self.forceUpdateTable)
+                QTimer.singleShot(1000, lambda: self.forceUpdateTable(True))
     
     #####===================================== FUNGSI TOMBOL TUNJUKKAN FILE ====================================#####
     def revealFileOnFE(self):
@@ -1026,9 +1148,9 @@ WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1"""
             currentRowRecord = self.sqlTableModel.record(self.currentRowClicked)
             fileDir = currentRowRecord.value("fileDir")
             if not os.path.isfile(fileDir):
-                showInfo(self, "Terjadi Kesalahan",
-                         f"Ooops! file yang kamu pilih:[{fileDir}] tidak ada eksistensinya. Kami membantu Anda menyelesaikannya dengan menghapusnya dari list.",
-                         'error')
+                MM_.showMsg(self, "Terjadi Kesalahan",
+                            f"Ooops! file yang kamu pilih:[{fileDir}] tidak ada eksistensinya. Kami membantu Anda menyelesaikannya dengan menghapusnya dari list.",
+                            QMessageBox.Icon.Critical)
                 self.sqlTableModel.removeRow(self.currentRowClicked)
                 self.sqlTableModel.submitAll()
 
@@ -1041,26 +1163,68 @@ WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1"""
                         subprocess.run(["xdg-open", os.path.dirname(fileDir)])
 
                     except Exception:
-                        showInfo(self, "Oops... Ada Yang Tidak Beres",
-                                 f"100% BUKAN kesalahan Anda... Tetapi sepertinya platform Anda/API belum mendukung hal ini. Catat detail ini dan hubungi pengembang:\nCommand: 'xdg-open' status FAILED\nOS: 'Unknown' defined as '{sys.platform}'",
-                                 'error')
+                        MM_.showMsg(self, "Oops.. Masalah Kompatibilitas",
+                                    f"100% BUKAN kesalahan Anda... Tetapi sepertinya platform Anda/API belum mendukung hal ini. Catat detail ini dan hubungi pengembang:\nCommand: 'xdg-open' status FAILED\nOS: 'Unknown' defined as '{sys.platform}'",
+                                    QMessageBox.Icon.Critical)
             self.currentRowClicked = None
             self.universalTableView.clearSelection()
             self.universalTableView.clearFocus()
 
     #####============================= FUNGSI REFRESH TABLE ==========================#####
-    def forceUpdateTable(self):
+    def forceUpdateTable(self, isManuallyCalled:bool=False):
         """Paksa update SQLTable apapun yang sedang online"""
-        hasil = self.sqlTableModel.select()
-        if hasil == True:
-            self.reloadTable.setText("Refresh Tabel\nSukses")
+        if isManuallyCalled == True:
+            hasil = self.sqlTableModel.select()
+            if hasil == True:
+                self.reloadTable.setText("Refresh Tabel\nSukses")
+            else:
+                self.reloadTable.setText("Refresh Tabel\nGagal")
+            QTimer.singleShot(1000, self.forceUpdateTableStatusReset)
         else:
-            self.reloadTable.setText("Refresh Tabel\nGagal")
-        QTimer.singleShot(1000, self.forceUpdateTableStatusReset)
+            if self.currentTableModel == self.intensiveLoadTable:
+                hasil = self.sqlTableModel.select()
+                if hasil == True:
+                    self.reloadTable.setText("Refresh Tabel\nSukses")
+                else:
+                    self.reloadTable.setText("Refresh Tabel\nGagal")
+                QTimer.singleShot(1000, self.forceUpdateTableStatusReset)
 
     def forceUpdateTableStatusReset(self):
         """reset status reload tabel jadi nama tombol itu lagi"""
         self.reloadTable.setText("Refresh\nTabel")
+
+    #####==================Fungsi untuk Progressbar Proses Berat (ASYNC) ================######
+    def registerAsync(self, tableModel:Literal[1,2]):
+        """Fungsi yang ditrigger setelah sebuah heavy thread loader async berjalan"""
+        self.pool = Pool(processes=self.numWorkers)
+        self.heavyThreadLoaderStatus = 1
+        self.intensiveLoadTable = tableModel
+        for key, listQTimer in self.allAsyncTimer.items():
+            if key == tableModel:
+                for i, timer in enumerate(listQTimer):
+                    timer.start(self.allTimerTick[i])
+
+        for qObject in self.allProgressWidget:
+            qObject.setVisible(True)
+
+    def unregisterAsync(self):
+        """Fungsi yang ditrigger sesaat sebuah async berhenti/selesai"""
+        self.pool.close()
+        for key, listQTimer in self.allAsyncTimer.items():
+            if key == self.intensiveLoadTable:
+                for timer in listQTimer:
+                    timer.stop()
+        self.intensiveLoadTable = False
+
+        QTimer.singleShot(2000, self.clearProgressBar)
+    
+    def clearProgressBar(self):
+        """Fungsi untuk menghilangkan progressbar setelah beberapa saat ditampilkan (setelah proses berat)"""
+        self.heavyThreadLoaderStatus = 0
+        for qObject in self.allProgressWidget:
+            qObject.setVisible(False)
+        self.runningProgressBar.setValue(0)
+        self.RunningProgressCaption.setText("")
 
     ##### DELEGATE TABLE INIT (FOR GUI) ######
     ##### PUT AT THE BOTTOM BECAUSE OF IT'S CRITICAL WASN'T VERY MATTER #####
@@ -1125,6 +1289,37 @@ WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1"""
         for i in range(3,5):
             self.universalTableView.setItemDelegateForColumn(i, self.delegateTableCenterAlign)
 
+    def closeWindow(self, forceClose=False):
+        """Konfirmasi pertanyaan sebelum menutup jendela"""
+        minimizeTray = self.userPersonalization.getUserConfig('minimizeTray',0) if forceClose == False else 0
+        if minimizeTray == 1:
+            try:
+                self.ecoQOS.setPowerMode(0)
+            except Exception as e:
+                MM_.showMsg(self, "Terjadi Kesalahan - API Windows", f"{e}",
+                            QMessageBox.Icon.Warning)
+            self.systemTray.show()
+            self.hide()
+
+        else:
+            if self.heavyThreadLoaderStatus == 0:
+                jawaban = MM_.showMsg(self, "Konfirmasi",
+                                    "Apakah Anda ingin menutup aplikasi ini?",
+                                    QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+                if jawaban == QMessageBox.Yes:
+                    WM_.closeWindow(HomeScreen)
+                    sys.exit(0)
+
+            else:
+                MM_.showMsg(self, "Oops.. Tidak Sekarang!",
+                            "Sedang ada proses berat berjalan di dalam aplikasi, entah proses verifikasi foto atau kompresi. Silahkan tunggu hingga proses tersebut selesai!",
+                            QMessageBox.Icon.Warning)
+
+    def closeEvent(self, event):
+        """Mencegah penutupan tidak sengaja melalui tombol x saat aplikasi berjalan"""
+        event.ignore()
+        self.closeWindow()
+
 #### <!---------------------- MENU BAR WINDOW ---------------------------!> ####
 #### Window yang bisa diakses lewat menu bar ####
 class CPUSettings(QMainWindow, PerfSettingCPU.Ui_MainWindow):
@@ -1150,7 +1345,6 @@ class CPUSettings(QMainWindow, PerfSettingCPU.Ui_MainWindow):
         """Mempersiapkan komponen GUI (Max CPU Settings, dll) agar UI Siap Dipakai"""
         self.setWindowTitle("Pengaturan CPU")
         self.setWindowIcon(QIcon(self.appIcon))
-        self.setWindowModality(Qt.WindowModality.ApplicationModal)
 
         self.cpuAvailable.setReadOnly(True)
         self.cpuAvailable.setText(f"{self.maxCore} Tersedia")
@@ -1162,16 +1356,16 @@ class CPUSettings(QMainWindow, PerfSettingCPU.Ui_MainWindow):
     def onUserChangeCPU(self, val):
         """Respons khusus ketika user mengubah jumlah CPU Mutlak yang digunakan di range yang diluar nalar"""
         if val >= self.maxCore:
-            showInfo(self, "Pengaturan Tidak Valid",
+            MM_.showMsg(self, "Pengaturan Tidak Valid",
                      "Maaf, kami tidak diizinkan untuk memakai seluruh " \
                      "Core CPU perangkat Anda untuk mencegah instabilitas sistem! Perangkat Anda membutuhkan minimal 1 Core untuk tetap berfungsi secara stabil.",
-                     'warning')
+                     QMessageBox.Icon.Warning)
             self.userDefiniedCPU.setValue(max(1, self.maxCore-1))
 
         elif val <= 2:
-            jawaban = bringQuestion(self, "Menggunakan CPU Minimum",
+            jawaban = MM_.showMsg(self, "Menggunakan CPU Minimum",
                                     f"Anda yakin untuk memakai hanya {val} dari {self.maxCore} jumlah CPU yang tersedia? Performa aplikasi (seperti ketika melakukan verifikasi file/kompresi) mungkin menurun. Jika perangkat Anda memiliki core yang terbatas, maka ini bukan masalah.",
-                                    'question', 'yes', 'no')
+                                    QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if jawaban != QMessageBox.Yes:
                 self.userDefiniedCPU.setValue(max(1, val+1))
 
@@ -1189,9 +1383,9 @@ class CPUSettings(QMainWindow, PerfSettingCPU.Ui_MainWindow):
             self.closeWindowAction()
 
         else:
-            jawaban = bringQuestion(self, "Konfirmasi Tutup Jendela",
+            jawaban = MM_.showMsg(self, "Konfirmasi Tutup Jendela",
                                     "Anda yakin ingin menutup jendela ini? Segala data yang tidak tersimpan akan hilang.",
-                                    'question', 'yes', 'no')
+                                    QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if jawaban == QMessageBox.Yes:
                 self.closeWindowAction()
 
@@ -1213,7 +1407,6 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
         super().__init__()
         self.setupUi(self)
         self.setWindowTitle("Pilih File atau Folder")
-        self.setWindowModality(Qt.WindowModality.ApplicationModal)
 
         #### CONST FOR Icon ####
         self.fileAndFolderIcon = {":/nf_newFileFolder": [self.newPhotoFile, self.newFolder], 
@@ -1382,8 +1575,8 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
     def deletePhoto(self):
         """Respons saat pengguna menekan isian tabel foto, dan menekan hapus"""
         if self.photoTableCurrentRowClicked != None:
-            jawaban = bringQuestion(self, "Konfirmasi", "Anda yakin untuk menghapus kolom terpilih?",
-                                    "question", "yes", "no")
+            jawaban = MM_.showMsg(self, "Konfirmasi", "Anda yakin untuk menghapus kolom terpilih?",
+                                    QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if jawaban == QMessageBox.Yes:
                 self.photoTableModel.removeRow(self.photoTableCurrentRowClicked)
                 self.photoTableModel.submitAll()
@@ -1393,13 +1586,13 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
             self.photoTableView.clearFocus()
 
         else:
-            showInfo(self, "Uhm... Sepertinya Ada Yang Terlewat", "Anda belum memilih baris apapun!", "info")
+            MM_.showMsg(self, "Uhm... Sepertinya Ada Yang Terlewat", "Anda belum memilih baris apapun!")
 
     def functResetPhotoTabel(self):
         """Respons saat pengguna menekan tombol reset gambar tabel (danger zone)"""
         if self.photoTableModel.rowCount() > 0:
-            jawaban = bringQuestion(self, "AREA BERBAHAYA", "Anda yakin untuk menghapus seluruh kolom terisi?",
-                                    "warning", "yes", "no")
+            jawaban = MM_.showMsg(self, "AREA BERBAHAYA", "Anda yakin untuk menghapus seluruh kolom terisi?",
+                                    QMessageBox.Icon.Warning, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if jawaban == QMessageBox.Yes:
                 self.sqlDb.executeQuery(
                     querySQL="DELETE FROM newFileTable"
@@ -1447,8 +1640,8 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
     def functDeleteFolder(self):
         """Respons saat pengguna menekan tombol hapus folder (folderTableCurrentRow is Exists)"""
         if self.folderTableCurrentRowClicked != None:
-            jawaban = bringQuestion(self, "Konfirmasi", "Anda yakin untuk menghapus kolom terpilih?",
-                                    "question", "yes", "no")
+            jawaban = MM_.showMsg(self, "Konfirmasi", "Anda yakin untuk menghapus kolom terpilih?",
+                                    QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if jawaban == QMessageBox.Yes:
                 self.folderTableModel.removeRow(self.folderTableCurrentRowClicked)
                 self.folderTableModel.submitAll()
@@ -1458,13 +1651,13 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
             self.folderTableView.clearFocus()
 
         else:
-            showInfo(self, "Uhm... Sepertinya Ada Yang Terlewat", "Anda belum memilih baris apapun!", "info")
+            MM_.showMsg(self, "Uhm... Sepertinya Ada Yang Terlewat", "Anda belum memilih baris apapun!")
 
     def functResetFolderTable(self):
         """Respons saat pengguna menekan tombol reset folder tabel"""
         if self.folderTableModel.rowCount() > 0:
-            jawaban = bringQuestion(self, "AREA BERBAHAYA", "Anda yakin untuk menghapus seluruh kolom terisi?",
-                                    "warning", "yes", "no")
+            jawaban = MM_.showMsg(self, "AREA BERBAHAYA", "Anda yakin untuk menghapus seluruh kolom terisi?",
+                                    QMessageBox.Icon.Warning, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if jawaban == QMessageBox.Yes:
                 self.sqlDb.executeQuery(
                     querySQL="DELETE FROM newFolderTable"
@@ -1499,9 +1692,8 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
             self.closeWindowEmitSignal()
 
         else:
-            showInfo(self, "Tidak Ada Data Baru!", "Anda tidak memasukkan data baru apapun!",
-                    'info')
-            WM_.closeWindows(PilihFileAtauFolder)
+            MM_.showMsg(self, "Tidak Ada Data Baru!", "Anda tidak memasukkan data baru apapun!")
+            WM_.closeWindow(PilihFileAtauFolder)
 
     def processFileQueue(self):
         """Proses Queue yang datang dari subprocess independen"""
@@ -1553,8 +1745,8 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
 
     def tutupJendela(self):
         """Fungsi resmi WindowManager Instance untuk menutup jendela"""
-        jawaban = bringQuestion(self, "Konfirmasi Untuk Keluar", "Apakah Anda yakin untuk keluar dari jendela ini? Segala data yang tidak tersimpan akan hilang!",
-                                'question', 'yes', 'no')
+        jawaban = MM_.showMsg(self, "Konfirmasi Untuk Keluar", "Apakah Anda yakin untuk keluar dari jendela ini? Segala data yang tidak tersimpan akan hilang!",
+                                QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if jawaban == QMessageBox.Yes:
             self.sqlDb.executeQuery(
                 querySQL="DELETE FROM newFolderTable"
@@ -1598,7 +1790,7 @@ class PengaturanKompresi(QMainWindow, CompressSettings.Ui_MainWindow):
             7: "Algoritma terbaik dengan beban komputasi yang paling berat, tetapi dapat mematikan seluruh artefak ringing tanpa menipu mata dengan kontras buatan. Ideal untuk citra saintifik, medis, atau arsip penting."
         }
         self.allSaveFormat = (
-            "JPEG", "JPG", "JPEG2000", "PNG",
+            "JPEG", "JPEG2000", "PNG",
             "HEIF", "HEIC", "WEBP", "BMP",
             "TIFF", "ICO", "AVIF"
         )
@@ -1621,7 +1813,6 @@ class PengaturanKompresi(QMainWindow, CompressSettings.Ui_MainWindow):
         """Persiapkan GUI"""
         self.setWindowIcon(QIcon(self.appIcon))
         self.setWindowTitle("Pengaturan Kompresi")
-        self.setWindowModality(Qt.WindowModality.ApplicationModal)
 
         self.chooseDir.setIcon(QIcon(self.chooseDirIcon))
         self.recommendedSettings.setIcon(QIcon(self.recommendedSettingsIcon))
@@ -1634,9 +1825,6 @@ class PengaturanKompresi(QMainWindow, CompressSettings.Ui_MainWindow):
         """Persiapkan pengaturan pengguna yang sebelumnya (kalau ada)"""
         self.megaPixel.setValue(self.userPersonalization.getUserConfig('compressSettings',0))
         self.photoQuality.setValue(self.userPersonalization.getUserConfig('compressSettings',1))
-        self.deleteOriginalFile.setChecked(bool(self.userPersonalization.getUserConfig('compressSettings',4)))
-        self.saveFormat.setCurrentIndex(self.allSaveFormat.index(self.userPersonalization.getUserConfig('compressSettings', 3)))
-        self.resamplingAlgorithm.setCurrentIndex(self.userPersonalization.getUserConfig('compressSettings', 5))
 
         if self.userPersonalization.getUserConfig('compressSettings',2) == "default" or self.defaultSavePath:
             self.saveLocation.setText(self.defaultSavePath)
@@ -1645,6 +1833,10 @@ class PengaturanKompresi(QMainWindow, CompressSettings.Ui_MainWindow):
         else:
             self.saveLocation.setText(self.userPersonalization.getUserConfig('compressSettings',2))
             self.saveLocation.setToolTip("")
+
+        self.saveFormat.setCurrentIndex(self.allSaveFormat.index(self.userPersonalization.getUserConfig('compressSettings', 3)))
+        self.deleteOriginalFile.setChecked(bool(self.userPersonalization.getUserConfig('compressSettings',4)))
+        self.resamplingAlgorithm.setCurrentIndex(self.userPersonalization.getUserConfig('compressSettings', 5))
     
     def chooseSaveFolder(self):
         """Fungsi bagi user supaya bisa milih folder untuk simpan file lewat metode klik tombol"""
@@ -1662,13 +1854,17 @@ class PengaturanKompresi(QMainWindow, CompressSettings.Ui_MainWindow):
 
     def onDeleteFileCheck(self):
         """Respons ketika pengguna ngecheck delete original file"""
-        self.deleteOriginalFile.setChecked(False)
-        jawaban = bringQuestion(self, "AREA BERBAHAYA: KONFIRMASI DIBUTUHKAN",
-                                "Apakah Anda YAKIN UNTUK MENGHAPUS FILE FOTO ASLI setelah dikompresi? Penghapusan ini bersifat irreversible.",
-                                'warning', 'yes', 'no')
-        if jawaban == QMessageBox.Yes:
-            self.deleteOriginalFile.setChecked(True)
-            showInfo(self, "Informasi", "File Foto asli AKAN DIHAPUS sesaat setelah proses kompresi selesai", 'info')
+        if self.deleteOriginalFile.isChecked() == True:
+            self.deleteOriginalFile.setChecked(False)
+            jawaban = MM_.showMsg(self, "AREA BERBAHAYA: KONFIRMASI DIBUTUHKAN",
+                                    "Apakah Anda YAKIN UNTUK MENGHAPUS FILE FOTO ASLI setelah dikompresi? Penghapusan ini bersifat irreversible.",
+                                    QMessageBox.Icon.Warning, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if jawaban == QMessageBox.Yes:
+                self.deleteOriginalFile.setChecked(True)
+                MM_.showMsg(self, "Informasi", "File Foto asli AKAN DIHAPUS sesaat setelah proses kompresi selesai")
+            else:
+                self.deleteOriginalFile.setChecked(False)
+
         else:
             self.deleteOriginalFile.setChecked(False)
     
@@ -1680,20 +1876,21 @@ class PengaturanKompresi(QMainWindow, CompressSettings.Ui_MainWindow):
     
     def useRecommendedSettings(self):
         """Paling direkomendasikan hehe"""
-        _confirm = bringQuestion(self, "Pengaturan Akan Ditimpa",
+        _confirm = MM_.showMsg(self, "Pengaturan Akan Ditimpa",
                                  """Anda yakin ingin menimpa pengaturan saat ini dengan pengaturan yang direkomendasikan? Perubahan yang akan terjadi
 1. Resolusi akan diubah menjadi 12Mp
 2. Kualitas Dipertahankan menjadi 85%,
 3. Opsi hapus file foto asli akan diunchecked
-Konfirmasi YES bila Anda yakin!""", 'question', 'yes', 'no')
+4. Format simpan akan diubah menjadi JPEG
+Konfirmasi YES bila Anda yakin!""", QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if _confirm == QMessageBox.Yes:
             self.megaPixel.setValue(12)
             self.photoQuality.setValue(85)
             self.deleteOriginalFile.setChecked(False)
+            self.saveFormat.setCurrentIndex(self.allSaveFormat.index("JPEG"))
 
     def samplePhoto(self):
         _wmInstanceOpenWindow = WM_.openWindow(PCompressSampleTest)
-        _wmInstanceOpenWindow.show()
 
     def commitAllSettings(self):
         """Simpan semua pengaturan pengguna"""
@@ -1707,8 +1904,8 @@ Konfirmasi YES bila Anda yakin!""", 'question', 'yes', 'no')
     def closeWindow(self, isQuestioned:bool=True):
         """Fungsi ramah yang bertanya (atau dioverride) saat jendela mau ditutup"""
         if isQuestioned:
-            _konfirmasi = bringQuestion(self, "Tutup Jendela", "Apakah Anda yakin ingin menutup jendela ini? Data yang tidak tersimpan akan hilang!",
-                                        'question', 'yes', 'no')
+            _konfirmasi = MM_.showMsg(self, "Tutup Jendela", "Apakah Anda yakin ingin menutup jendela ini? Data yang tidak tersimpan akan hilang!",
+                                        QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if _konfirmasi == QMessageBox.Yes:
                 self._closeWindowFunction()
 
@@ -1728,7 +1925,6 @@ class PCompressSampleTest(QMainWindow, pictureSample.Ui_MainWindow):
     def __init__(self):
         super().__init__()
         self.setupUi(self)
-        self.setWindowModality(Qt.WindowModality.ApplicationModal)
 
         #### Window CONST
         self.allScaleButton = {0: [self.beforeScaleUp, self.afterScaleUp],
@@ -1850,7 +2046,7 @@ class PCompressSampleTest(QMainWindow, pictureSample.Ui_MainWindow):
             _baseText = "Ups, gambar yang Anda pilih memicu kesalahan sebagai berikut:\n"
             for i, errMsg in enumerate(self.imgVerifyErrorList,1):
                 _baseText = _baseText + f"{i}. {errMsg}.\n"
-            showInfo(self, "Kami Ingin Menyampaikan Kabar Buruk", _baseText, 'error')
+            MM_.showMsg(self, "Kami Ingin Menyampaikan Kabar Buruk", _baseText, QMessageBox.Icon.Critical)
             self.imgVerifyErrorList.clear()
 
     def startCompressSample(self):
@@ -1870,7 +2066,7 @@ class PCompressSampleTest(QMainWindow, pictureSample.Ui_MainWindow):
             self.compressSampleMP.start()
         
         else:
-            showInfo(self, "Foto Belum Dipilih/Tidak Ada", "Sepertinya Anda belum memilih file foto apapun untuk dijadikan sampel kompresi atau file foto yang Anda pilih tidak tersedia. Silahkan cek kembali!", 'info')
+            MM_.showMsg(self, "Foto Belum Dipilih/Tidak Ada", "Sepertinya Anda belum memilih file foto apapun untuk dijadikan sampel kompresi atau file foto yang Anda pilih tidak tersedia. Silahkan cek kembali!")
 
     def checkPipeCompressSample(self):
         """Cek apakah foto sudah selesai dikompresi apa belum"""
@@ -1920,36 +2116,36 @@ class PCompressSampleTest(QMainWindow, pictureSample.Ui_MainWindow):
 
     def closeEvent(self, event):
         event.ignore()
-        jawaban = bringQuestion(self, "Konfirmasi Keluar?", "Anda yakin ingin keluar dari jendela ini? Proses kompresi belum dimulai!", 'question', 'yes', 'no')
+        jawaban = MM_.showMsg(self, "Udahan Nih Simulasinya?", "Anda yakin ingin keluar dari jendela ini?", 
+                                QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if jawaban == QMessageBox.Yes:
             self.closeWindow()
 
 class CompressConfirmation(QMainWindow, compressConfirmation.Ui_MainWindow):
     doneAction = Signal()
-    def __init__(self, upPassThrough:backend.UserPersonalization, dbPassThrough:backend.QNativeFileDatabase):
+    def __init__(self, upPassThrough:backend.UserPersonalization, dbPassThrough:backend.QNativeFileDatabase,
+                 allFileToCompress):
         super().__init__()
         self.setupUi(self)
 
         ##### PASSTHROUGH CONST #####
         self.userPersonalization = upPassThrough
         self.sqlDb = dbPassThrough
+        self.allFileToCompress = allFileToCompress
 
         ##### CONST FOR USER PERSONALIZATION #####
-        self.allSaveFormat = (
-            "JPEG", "JPG", "JPEG2000", "PNG",
-            "HEIF", "HEIC", "WEBP", "BMP",
-            "TIFF", "ICO", "AVIF"
-        )
+        self.allResampling = {0: "Nearest", 1: "LANCZOS", 2: "Bilinear", 3: "Bicubic",
+                            4: "Box", 5: "Hamming", 6: "MKS2013", 7: "MKS2021"}
         self.defaultSavePath = os.path.join(os.environ["USERPROFILE"], "Downloads")
 
         ##### CONST FOR FILE DETAIL #####
         self.photoCategoryTableModel = QStandardItemModel(self)
         self.photoCategoryHeaderLabel = ["Format", "Jumlah Foto"]
-        self.photoCategoryHeaderWidth = [80, 95]
+        self.photoCategoryHeaderWidth = [80, 90]
 
-        ##### USER MUSN'T INTERACT WITH #####
-        self.allLineEdit = [self.readyCompress, self.cancelledPhoto, self.rejectedPhoto, self.megaPixel, self.photoQuality, self.saveLocation]
-        self.allComboBox = [self.deleteOriginalFile, self.saveFormat, self.resamplingAlgorithm]
+        ##### Infograph that user didn't need to interact with #####
+        self.allLineEdit = [self.readyCompress, self.cancelledPhoto, self.rejectedPhoto, self.megaPixel, self.photoQuality, self.saveLocation,
+                            self.saveFormat, self.hapusFileAsli, self.resamplingAlgorithm]
         
         ##### Call Init First
         self.initGUI()
@@ -1965,11 +2161,8 @@ class CompressConfirmation(QMainWindow, compressConfirmation.Ui_MainWindow):
         """Persiapkan beberapa pengaturan GUI untuk meningkatkan fungsionalitas dan UX"""
         self.setWindowTitle("Konfirmasi Kompresi File")
         self.setWindowIcon(QIcon(":/ai_appDefaultIcon"))
-        self.setWindowModality(Qt.WindowModality.ApplicationModal)
         for qObject in self.allLineEdit:
             qObject.setReadOnly(True)
-        for qObject in self.allComboBox:
-            qObject.setDisabled(True)
 
         self.photoCategory.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.photoCategory.setModel(self.photoCategoryTableModel)
@@ -1983,18 +2176,21 @@ class CompressConfirmation(QMainWindow, compressConfirmation.Ui_MainWindow):
         self.megaPixel.setValue(self.userPersonalization.getUserConfig('compressSettings',0))
         self.photoQuality.setValue(self.userPersonalization.getUserConfig('compressSettings',1))
         self.saveLocation.setText(self.userPersonalization.getUserConfig('compressSettings',2))
-        self.deleteOriginalFile.setChecked(bool(self.userPersonalization.getUserConfig('compressSettings',4)))
-        self.saveFormat.setCurrentIndex(self.allSaveFormat.index(self.userPersonalization.getUserConfig('compressSettings', 3)))
-        self.resamplingAlgorithm.setCurrentIndex(self.userPersonalization.getUserConfig('compressSettings', 5))
+        self.resamplingAlgorithm.setText(self.allResampling[self.userPersonalization.getUserConfig('compressSettings', 5)])
+        self.resamplingAlgorithm.setText(self.allResampling[self.userPersonalization.getUserConfig('compressSettings', 5)])
+
+        deleteOriFile = bool(self.userPersonalization.getUserConfig('compressSettings',4))
+        if deleteOriFile == True:
+            self.hapusFileAsli.setText("File Asli Akan Dihapus!")
+        else:
+            self.hapusFileAsli.setText("File Asli dipertahankan")
+        self.saveFormat.setText(self.userPersonalization.getUserConfig('compressSettings', 3))
 
         if self.saveLocation.text() == self.defaultSavePath:
            self.saveLocation.setToolTip("Folder default di 'Downloads/[Compressed-Tanggal]' untuk menyimpan hasil kompresi.")
 
     def initPhotoSummary(self):
         """Persiapkan dan tampilkan ringkasan file foto yang ingin dikompresi"""
-        _readyToCompress = self.sqlDb.selectQuery(
-            querySQL="SELECT fileDir FROM verifyFileTable WHERE isSupported = 1 AND isNotCorrupted = 1 AND isNotVirus = 1"
-        )
         _rejected0 = self.sqlDb.selectQuery(
             querySQL="SELECT COUNT(*) FROM photoRejectedTable"
         )
@@ -2007,29 +2203,35 @@ class CompressConfirmation(QMainWindow, compressConfirmation.Ui_MainWindow):
         _fileFormat = self.sqlDb.selectQuery(
             querySQL="SELECT fileFormat FROM verifyFileTable WHERE isSupported = 1 AND isNotCorrupted = 1 AND isNotVirus = 1"
         )
-        allFileToCompress = [file[0] for file in _readyToCompress if os.path.isfile(file[0])]
         _allFileFormat = dict(Counter([fExt[0] for fExt in _fileFormat]))
         rejectedFile = _rejected0[0][0] + _rejected1[0][0]
         cancelled = _cancelled[0][0]
 
-        self.readyCompress.setText(f"{len(allFileToCompress)} Foto")
         self.rejectedPhoto.setText(f"{rejectedFile} Foto")
         self.cancelledPhoto.setText(f"{cancelled} Foto")
-        for photoFormat, jumlah in _allFileFormat.items():
-            self.photoCategoryTableModel.appendRow(
-                [makeStandardItem(photoFormat),
-                 makeStandardItem(str(jumlah))]
-            )
+        if len(self.allFileToCompress) > 0 and len(_allFileFormat) > 0:
+            self.readyCompress.setText(f"{len(self.allFileToCompress)} Foto")
+            for photoFormat, jumlah in _allFileFormat.items():
+                self.photoCategoryTableModel.appendRow(
+                    [makeStandardItem(photoFormat),
+                    makeStandardItem(str(jumlah))]
+                )
+        
+        else:
+            self.readyCompress.setText("Tidak ada foto")
+            self.continueCompression.setDisabled(True)
+            MM_.showMsg(self, "Oops... Belum Ada Nih!",
+            "Belum ada foto yang siap untuk dikompresi. Silahkan cek kembali ya!")
     
     def openPersonalizationSettings(self):
         """Buka pengaturan personalisasi pengguna"""
         _w = WM_.openWindow(PengaturanKompresi, self.userPersonalization)
-        _w.show()
         self.closeWindow()
 
     def onFinishedReview(self):
         """Saat pengguna sudah yakin ingin lanjut"""
-        jawaban = bringQuestion(self, "Konfirmasi Anda... Silahkan!", "Apakah Anda yakin ingin melajutkan menuju proses kompresi foto? Proses kompresi tidak akan dapat dihentikan setelah dimulai.", 'question', 'yes', 'no')
+        jawaban = MM_.showMsg(self, "Konfirmasi Anda... Silahkan!", "Apakah Anda yakin ingin melajutkan menuju proses kompresi foto? Proses kompresi tidak akan dapat dihentikan setelah dimulai.", 
+                                QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if jawaban == QMessageBox.Yes:
             self.doneAction.emit()
             self.closeWindow()
@@ -2041,709 +2243,164 @@ class CompressConfirmation(QMainWindow, compressConfirmation.Ui_MainWindow):
     def closeEvent(self, event):
         self.closeWindow()
 
-######### Window Class GUI #########
-class JendelaUtama(QMainWindow, MainWindow.Ui_MainWindow):
+class KonfirmasiHapusHasil(QMainWindow, deleteConfirmation.Ui_MainWindow):
+    """Jendela hapus file khusus buat tabel hasil kompresi (compressTable)"""
+    def __init__(self, sqlTableRecord:QSqlRecord, dbPassThrough:backend.QNativeFileDatabase):
+        super().__init__()
+        self.setupUi(self)
+
+        ##### Window Icon Const #####
+        self.appIcon = ':/ai_appDefaultIcon'
+        self.folderIcon = ':/hs_revealFile1'
+        self.fileLineEdit = {self.filePath0: self.file0Explorer,
+                             self.filePath1: self.file1Explorer}
+
+        ##### Const For File Identity Get and Deletion #####
+        self.sqlDb = dbPassThrough
+        self.sqlTableRecord = sqlTableRecord
+
+        ##### Variable for Reveal File #####
+        self.currentClickedFolderButton = 0
+
+        ##### Init Call #####
+        self.initGUI()
+        self.initData()
+
+        ##### Signal & Slots #####
+        self.deleteRealFile.clicked.connect(self.onDeleteRealFileChecked)
+        self.file0Explorer.clicked.connect(self.revealFilePath0)
+        self.file1Explorer.clicked.connect(self.revealFilePath1)
+        self.cancel.clicked.connect(self.closeWindow)
+
+    def initGUI(self):
+        """Persiapkan tampilan GUI"""
+        self.setWindowTitle("Konfirmasi Penghapusan Hasil")
+        self.setWindowIcon(QIcon(self.appIcon))
+        self.fileName.setReadOnly(True)
+        for lineEdit, pushButton in self.fileLineEdit.items():
+            lineEdit.setReadOnly(True)
+            pushButton.setIcon(QIcon(self.folderIcon))
+
+    def initData(self):
+        """Persiapkan Data yang ingin ditunjukkan kepada user"""
+        self.fileName.setText(self.sqlTableRecord.value("fileName"))
+        self.filePath0.setText(self.sqlTableRecord.value("fileDir"))
+        self.filePath1.setText(self.sqlTableRecord.value("savePath"))
+    
+    def revealFilePath0(self):
+        """Reveal filePath0 (lokasi file asli di explorer)"""
+        self.currentClickedFolderButton = 0
+        self.revealFileOnFe()
+
+    def revealFilePath1(self):
+        """Reveal filePath1 (lokasi file hasil kompresi)"""
+        self.currentClickedFolderButton = 1
+        self.revealFileOnFe()
+    
+    def revealFileOnFe(self):
+        """Fungsi untuk menampilkan file di explorer sambil di highlight"""
+        filePath = self.filePath0.text() if self.currentClickedFolderButton == 0 else self.filePath1.text()
+        if sys.platform == "win32":
+            subprocess.run(["explorer", "/select,", f"{filePath}"])
+
+        else:
+            try:
+                subprocess.run(["xdg-open", os.path.dirname(fileDir)])
+
+            except Exception:
+                MM_.showMsg(self, "Oops... Ada Yang Tidak Beres",
+                            f"100% BUKAN kesalahan Anda... Tetapi sepertinya platform Anda/API belum mendukung hal ini. Catat detail ini dan hubungi pengembang:\nCommand: 'xdg-open' status FAILED\nOS: 'Unknown' defined as '{sys.platform}'",
+                            QMessageBox.Icon.Critical)
+
+    def onDeleteRealFileChecked(self):
+        """Respons saat pengguna mau menghapus file hasil kompresi di disk"""
+        if self.deleteRealFile.isChecked():
+            self.deleteRealFile.setChecked(False)
+            jawaban = MM_.showMsg(self, "Konfirmasi Penghapusan",
+                                    f"FILE HASIL KOMPRESI: [{self.filepath1.text()}] akan dihapus dari disk Anda tanpa melewati tempat sampah. Lanjutkan?",
+                                    QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if jawaban == QMessageBox.Yes:
+                self.deleteRealFile.setChecked(True)
+
+        else:
+            self.deleteRealFile.setChecked(False)
+
+    def doneChanged(self):
+        """Ketika pengguna konfirmasi"""
+        self.sqlDb.executeQuery(
+            querySQL="DELETE FROM compressedFileTable WHERE savePath = ?",
+            params=(self.filePath1.text(),)
+        )
+        if self.deleteRealFile.isChecked():
+            try:
+                if os.path.isfile(self.filePath1.text()):
+                    os.remove(self.filePath1.text())
+            
+            except Exception:
+                MM_.showMsg(self, "Kegagalan Menghapus File Asli",
+                         f"Sistem gagal menghapus file {self.filePath1.text()} karena permasalahan izin sistem. Silahkan lakukan secara mandiri!",
+                         QMessageBox.Icon.Warning)
+
+        self.closeWindow()
+
+    def closeWindow(self):
+        """Fungsi official WMInstance untuk menutup jendela"""
+        WM_.closeWindow(KonfirmasiHapusHasil)
+    
+    def closeEvent(self, event):
+        event.ignore()
+        self.closeWindow()
+
+class TentangAplikasi(QMainWindow, aboutApp.Ui_MainWindow):
+    """Tentang aplikasi"""
     def __init__(self):
         super().__init__()
         self.setupUi(self)
-        self.setWindowTitle("Kompres Gambar")
-        self.setWindowModality(Qt.WindowModality.ApplicationModal)
-        self.stackedWidget.setCurrentIndex(0)
+        self.setWindowTitle("Tentang Aplikasi - Compress File v2.0")
 
-        ######### Const Global ##########
-        self.allPages = {0: [self.stepOneNumber, self.stepOneTitle],
-                         1: [self.stepTwoNumber, self.stepTwoTitle],
-                         2: [self.stepThreeNumber, self.stepThreeTitle],
-                         3: [self.stepFourNumber, self.stepFourTitle]}
-        appMainDir = os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.dirname(__file__)
-        self.assetFolder = os.path.join(appMainDir, "Assets")
-        self.sqlDatabase = backend.QNativeFileDatabase()
-        self.nowExitAble = True
-        self.numWorkers = max(1, cpu_count()-2)
+        ##### WINDOW CONST #####
+        self.githubLink = "https://github.com/Hattaakim/Compress-Photo"
 
-        ######### INIT Code ##########
+        ##### INIT THE GUI
         self.initGUI()
 
-        ######### Signal & Slots #########
-        allPageSwitcher = list(self.allPages.keys())
-        for key in allPageSwitcher:
-            for n in range(len(self.allPages[key])):
-                button = self.allPages[key][n]
-                button.clicked.connect(self.pageSwitcher)
-
-        ######### Variabel Halaman Pertama #########
-        self.fileMode = 0 #### 1 = folder | 2 = file ####
-        self.folderPath = None
-        """Mode folder 1, Mode file 2"""
-        self.pageOneInteractable = {
-            1: [self.folderBerisiFile, self.pilihFolderFile],
-            2: [self.fileTable, self.tambahFile, self.hapusFile, self.resetTable]
-        }
-        self.pageOneOpsi = [self.opsiFolder, self.opsiFile]
-
-        self.fileTableModel = QSqlTableModel(self, db=self.sqlDatabase.fileDatabase)
-        self.fileTableModel.setTable("fileTable")
-        self.fileTableModelHeader = ["id", "Nama File", "Lokasi File"]
-        for i, item in enumerate(self.fileTableModelHeader):
-            self.fileTableModel.setHeaderData(
-                i, Qt.Orientation.Horizontal, item
-        )
-        self.fileTableModel.setEditStrategy(
-            QSqlTableModel.EditStrategy.OnManualSubmit
-        )
-        self.fileTableModel.select()
-
-        self.currentRowClicked = None
-        self.tableDropFilter = NotImplemented
-        self.fileTable.installEventFilter(self.tableDropFilter)
-
-        ######## Signal & Slots Halaman Pertama ########
-        self.firstPageGUI()
-        self.fileTable.clicked.connect(self.onRowClicked)
-        self.opsiFolder.clicked.connect(self.firstPageOpsiFolder)
-        self.opsiFile.clicked.connect(self.firstPageOpsiFile)
-        self.pilihFolderFile.clicked.connect(self.pilihFolderFoto)
-        self.tambahFile.clicked.connect(self.pilihFileFoto)
-        self.hapusFile.clicked.connect(self.hapusFileFoto)
-        self.resetTable.clicked.connect(self.resetTableData)
-        self.pageOneLanjut.clicked.connect(self.continuePageOneVerify)
-
-        ######## Variabel Halaman Kedua #########
-        self.tabelVerifikasiModel = QSqlTableModel(self, db=self.sqlDatabase.fileDatabase)
-        self.tabelVerifikasiModel.setTable("fileVerify")
-        self.verifyTableModelHeader = ["id", "Nama", "Ekstensi File", "Format File", "Ukuran File", "File Didukung", "Integritas File", "File Aman", "Path File"]
-        for i, item in enumerate(self.verifyTableModelHeader):
-            self.tabelVerifikasiModel.setHeaderData(
-                i, Qt.Orientation.Horizontal, item
-            )
-        self.tabelVerifikasiModel.setEditStrategy(QSqlTableModel.EditStrategy.OnManualSubmit)
-
-        self._bufferVerifikasiModel = []
-        self.pConn = None
-        self.cConn = None
-        self.p1 = None
-        self.t1 = QTimer(self) # read file from folder
-        self.t2 = QTimer(self) # verify file
-        self.t3 = QTimer(self) # update table auto
-        self.verifyFileQueue = None
-        self.fileCount = 0
-        self.doneVerify = 0
-        self.pool = None
-
-        ######## Signal & Slot Halaman Kedua #########
-        self.startVerify.clicked.connect(self.verifyFile)
-        self.pageTwoLanjut.clicked.connect(self.continuePageTwo)
-        self.t1.timeout.connect(self.getAllFile)
-        self.t2.timeout.connect(self.checkQueueVerifyFile)
-        self.t3.timeout.connect(self.updateVerifyTable)
-        self.reloadVerifyTable.clicked.connect(self.updateVerifyTable)
-
-        ######## Variabel Halaman Ketiga ##########
-        self.pageThreeInteractable = [self.imgCompress, self.imgMpx,
-                                      self.pilihFolder, self.hapusFIleAsli,
-                                      self.pageThreeNext]
-        self.qualityTip = []
-        self.compressSummary = []
-        self.allFilePathCategory = []
-        self.allFileFormatCategory = []
-        self.allVerifiedFilePath = []
-        self.saveDir = None
-
-        ######## Signal & SLot Halaman Ketiga #######
-        self.imgMpx.currentIndexChanged.connect(self.megaPixelChanged)
-        self.imgMpx.currentIndexChanged.connect(self.ringkasanUpdater)
-        self.imgCompress.valueChanged.connect(self.qualityChanged)
-        self.imgCompress.valueChanged.connect(self.ringkasanUpdater)
-        self.pilihFolder.clicked.connect(self.chooseSaveDir)
-        self.dirTujuan.textChanged.connect(self.ringkasanUpdater)
-        self.hapusFIleAsli.clicked.connect(self.deleteOriginalFile)
-        self.hapusFIleAsli.checkStateChanged.connect(self.ringkasanUpdater)
-        self.pageThreeNext.clicked.connect(self.continuePageThreeVerify)
-
-        ####### Variabel Halaman Keempat ########
-        self._bufferCompressionProgress = []
-        self.preferredMaxPix = 0
-        self.preferredQuality = 0
-        self.compressionPenghematan:float = 0.00
-        self.deleteOriFile = False
-        self.doneCompress = 0
-
-        self.fileCompressionTableModel = QSqlTableModel(self, db=self.sqlDatabase.fileDatabase)
-        self.fileCompressionTableModel.setTable("fileProcess")
-        self.compressTableModelHeader = ["id", "Nama File", "Status", "Size Awal", "Size Akhir", "Dihemat", "Simpan Di", "Hapus"]
-        for i, item in enumerate(self.compressTableModelHeader):
-            self.fileCompressionTableModel.setHeaderData(
-                i, Qt.Orientation.Horizontal, item
-            )
-        self.fileCompressionTableModel.setEditStrategy(
-            QSqlTableModel.EditStrategy.OnManualSubmit
-        )
-
-        self.t4 = QTimer(self) # check compression progress
-        self.t5 = QTimer(self) # update table
-        self.compressTask = None
-        self.compressTaskComms = Queue()
-        self.fileToCompress = None
-
-        ####### Signal & Slot Halaman Keempat ######
-        self.t4.timeout.connect(self.checkCompressProgress)
-        self.t5.timeout.connect(self.updateTable)
-        self.startCompression.clicked.connect(self.compressFotoParalell)
-        self.refreshCompressTable.clicked.connect(self.updateTable)
+        ##### Signal & Slots
+        self.hattaakimGitHubIcon.clicked.connect(self.openHattaakimGit)
 
     def initGUI(self):
-        """First boot, hanya opsi pertama yang muncul"""
-        self.setWindowIcon(
-            QIcon(
-                os.path.join(self.assetFolder, "icon.png")
-            )
+        """Persiapkan tampilan GUI"""
+        self.setWindowIcon(QIcon(":/ai_appDefaultIcon"))
+        appIcon = QPixmap(":/ai_appDefaultIcon")
+        appIconResize = appIcon.scaled(
+            self.appIcon.size(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation
         )
-        self.stackedWidget.setCurrentIndex(0)
-        for key, pushButtonList in self.allPages.items():
-            if key > 0:
-                for pushButton in pushButtonList:
-                    pushButton.setDisabled(True)
-
-    def pageSwitcher(self):
-        """Page Switcher supaya opsi di atas (nomor & title) bisa buat geser halaman"""
-        senderButton = self.sender()
-        for key, pushButtonList in self.allPages.items():
-            if senderButton in pushButtonList:
-                self.stackedWidget.setCurrentIndex(key)
-
-    ######## First Page Only #########
-    def firstPageGUI(self):
-        """GUI Halaman pertama ketika dibuka"""
-        for _, qtObjectList in self.pageOneInteractable.items():
-            for qtObject in qtObjectList:
-                qtObject.setDisabled(True)
-        self.folderBerisiFile.setReadOnly(True)
-
-    def firstPageOpsiFolder(self):
-        """Simplenya ini mode folder"""
-        for key, qtObjectList in self.pageOneInteractable.items():
-            if key == 1:
-                for qtObject in qtObjectList:
-                    qtObject.setEnabled(True)
-
-            elif key == 2:
-                for qtObject in qtObjectList:
-                    qtObject.setDisabled(True)
-        self.fileMode = 1
-
-    def pilihFolderFoto(self):
-        """User pilih folder yang isinya foto"""
-        folderFoto = chooseFolder(self, "Pilih Folder Foto Anda!")
-        if folderFoto != None:
-            self.folderPath = folderFoto
-            self.folderBerisiFile.setText(self.folderPath)
-
-        else:
-            showInfo(self, "Perhatian",
-                     "Anda belum memilih folder apapun!", "info")
-
-    def firstPageOpsiFile(self):
-        """Simplenya ini mode table"""
-        for key, qtObjectList in self.pageOneInteractable.items():
-            if key == 1:
-                for qtObject in qtObjectList:
-                    qtObject.setEnabled(False)
-
-            elif key == 2:
-                for qtObject in qtObjectList:
-                    qtObject.setEnabled(True)
-
-        if not self.fileTable.model():
-            self.fileTable.setModel(self.fileTableModel)
-            self.fileTable.setItemDelegateForColumn(1, 
-                                                    TableAlignDelegate(Qt.AlignmentFlag.AlignCenter, self.fileTable)
-                                                    )
-            self.fileTable.setItemDelegateForColumn(2, 
-                                                    TableAlignDelegate(Qt.AlignmentFlag.AlignLeft, self.fileTable)
-                                                    )
-            self.fileTable.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-            self.fileTable.hideColumn(0)
-            self.fileTable.setAcceptDrops(True)
-
-        self.fileMode = 2
-
-    def onRowClicked(self, index):
-        """Respons ketika user klik pada row table, hendak menghapus"""
-        self.currentRowClicked = index.row()
-
-    def pilihFileFoto(self):
-        """Ketika user mau pakai fitur pilih foto satu persatu alih-alih drag and drop"""
-        hasil = self.sqlDatabase.selectQuery(
-            querySQL="SELECT fileDir FROM fileTable"
-        )
-        fileSudahAda = [fDir[0] for (fDir) in hasil]
-        files = chooseFiles(self, judul="Test")
-        if files:
-            for file in files:
-                if file not in fileSudahAda and os.path.isfile(file):
-                    self.sqlDatabase.executeQuery(
-                        querySQL="INSERT INTO fileTable(fileName, fileDir) VALUES (?,?)",
-                        params=[os.path.basename(file), file]
-                    )
-            self.fileTableModel.select()
-
-    def hapusFileFoto(self):
-        """Supaya user bisa hapus data yang dia pilih di kolom"""
-        if self.currentRowClicked != None:
-            jawaban = bringQuestion(self, "Konfirmasi", "Yakin untuk menghapus kolom yang Anda pilih?",
-                                    "question", "yes", "no")
-            if jawaban == QMessageBox.Yes:
-                self.fileTableModel.removeRow(self.currentRowClicked)
-                self.fileTableModel.submitAll()
-                self.currentRowClicked = None
-
-            else:
-                self.currentRowClicked = None
-                self.fileTable.clearSelection()
-                self.fileTable.clearFocus()
-                pass
-        else:
-            showInfo(self, "Tidak Dipilih", "Anda belum memilih kolom data apapun untuk dihapus!",
-                     "info")
-
-    def resetTableData(self):
-        """For reset table data function"""
-        if self.fileTableModel.rowCount() > 0:
-            jawaban = bringQuestion(self, "Area Berbahaya", "Yakin untuk menghapus seluruh kolom terisi?",
-                                    "warning", "yes", "no")
-            if jawaban == QMessageBox.Yes:
-                self.sqlDatabase.executeQuery(
-                    querySQL="DELETE FROM fileTable"
-                )
-                self.fileTableModel.select()
-
-            else:
-                pass
-
-    def continuePageOneVerify(self):
-        """verifikasi sebelum lanjut"""
-        if self.fileMode != 0:
-            if self.fileMode == 1:
-                if self.folderPath != None and os.path.isdir(self.folderPath):
-                    konfirmasi = bringQuestion(self, "Konfirmasi", 
-                                               "Siap untuk melanjutkan? Data pada halaman sebelumnya akan menjadi baca-saja (tidak dapat diedit)",
-                                               'question','yes','no')
-                    if konfirmasi == QMessageBox.Yes:
-                        self.continuePageOne()
-
-                else:
-                    showInfo(self, "Mode Folder: Kesalahan", 
-                             "Jalur folder yang dituju belum dipilih atau tidak ada sama sekali. Silahkan lakukan verifikasi mandiri!",
-                             'error')
-
-            elif self.fileMode == 2:
-                if self.fileTableModel.rowCount() > 0:
-                    konfirmasi = bringQuestion(self, "Konfirmasi", 
-                                               "Siap untuk melanjutkan? Data pada halaman sebelumnya akan menjadi baca-saja (tidak dapat diedit)",
-                                               'question','yes','no')
-                    if konfirmasi == QMessageBox.Yes:
-                        self.continuePageOne()
-
-                else:
-                    showInfo(self, "Mode File: Kesalahan",
-                             "Anda belum memasukkan file apapun ke dalam tabel file. Silahkan lakukan verifikasi mandiri!",
-                             'error')
-
-        else:
-            showInfo(self, "Belum Dipilih",
-                     "Anda belum memilih mode apapun. Silahkan pilih salah satu diantaranya!",
-                     'info')
-
-    def continuePageOne(self):
-        for _, qtObjectList in self.pageOneInteractable.items():
-            for qtObject in qtObjectList:
-                qtObject.setDisabled(True)
-
-        for chooseAble in self.pageOneOpsi:
-            chooseAble.setDisabled(True)
-
-        for key, buttonList in self.allPages.items():
-            if key == 1:
-                for button in buttonList:
-                    button.setEnabled(True)
-        self.pageOneLanjut.setDisabled(True)
-        self.stackedWidget.setCurrentIndex(1)
-        self.pageTwoInit()
-
-    ###### Second Page Only #######
-    def pageTwoInit(self):
-        """Initialize Page Two so it's ready to use"""
-        self.fileVerifyProgress.setFormat("Belum Dimulai!")
-        self.pageTwoLanjut.setDisabled(True)
-        if not self.tabelVerifikasi.model():
-            self.tabelVerifikasi.setEditTriggers(QAbstractItemView.NoEditTriggers)
-            self.tabelVerifikasi.setModel(self.tabelVerifikasiModel)
-            self.tabelVerifikasi.hideColumn(0)
-
-            delegateTableCenterAlign = TableAlignDelegate(Qt.AlignmentFlag.AlignCenter, self.tabelVerifikasi)
-            delegateTableLeftAlign = TableAlignDelegate(Qt.AlignmentFlag.AlignLeft, self.tabelVerifikasi)
-            delegateTableInterpret = InterpretTableDelegate(Qt.AlignmentFlag.AlignCenter, self.tabelVerifikasi)
-            delegateFileSizeReadable = FileSizeTableDelegate(Qt.AlignmentFlag.AlignCenter, self.tabelVerifikasi)
-            for i in range(1, 4):
-                self.tabelVerifikasi.setItemDelegateForColumn(i, delegateTableCenterAlign)
-            self.tabelVerifikasi.setItemDelegateForColumn(4, delegateFileSizeReadable)
-            for i in range(5,8):
-                self.tabelVerifikasi.setItemDelegateForColumn(i, delegateTableInterpret)
-            self.tabelVerifikasi.setItemDelegateForColumn(8, delegateTableLeftAlign)
-
-        self.tabelVerifikasiModel.select()
-        if self.fileMode == 1:
-            self.startVerify.setDisabled(True)
-            self.pConn, self.cConn = Pipe()
-            self.p1 = Process(
-                target=backend.returnAllFileFromPath,
-                args=(self.folderPath, self.cConn)
-            )
-            self.p1.start()
-            self.t1.start(500)
-        
-        elif self.fileMode == 2:
-            self.startVerify.setEnabled(True)
-
-    def getAllFile(self):
-        """Subprocess for secondary thread check, comms, and terminate"""
-        if self.pConn.poll():
-            allFile = self.pConn.recv()
-            self.t1.stop()
-            self.pConn.close()
-            if self.p1.is_alive():
-                self.p1.kill()
-
-            if len(allFile) > 0:
-                for pFile in allFile:
-                    self.sqlDatabase.executeQuery(
-                        querySQL="INSERT INTO fileVerify(fileName, filePath) VALUES (?,?)",
-                        params=[os.path.basename(pFile), pFile]
-                    )
-                self.tabelVerifikasiModel.select()
-                self.startVerify.setEnabled(True)
-
-            else:
-                for chooseAble in self.pageOneOpsi:
-                    chooseAble.setEnabled(True)
-                self.stackedWidget.setCurrentIndex(0)
-                showInfo(self, "Kesalahan: Folder Kosong",
-                         "Folder yang Anda pilih pada halaman sebelumnya merupakan folder kosong dan tidak mengandung file foto apapun. Silahkan verifikasi ulang sebelum lanjut menuju halaman verifikasi!", 'error')
-                for key, buttonList in self.allPages.items():
-                    if key == 0:
-                        for button in buttonList:
-                            button.setEnabled(True)
-                    elif key == 1:
-                        for button in buttonList:
-                            button.setDisabled(True)
-                self.pageOneLanjut.setEnabled(True)
-                self.firstPageGUI()
-                for key, qtObjectList in self.pageOneInteractable.items():
-                    if key == 1:
-                        for qtObj in qtObjectList:
-                            qtObj.setEnabled(True)
-
-    def verifyFile(self):
-        """Lakukan verifikasi secara async menggunakan multiprocessing pool"""
-        self.startVerify.setDisabled(True)
-        allFDir = self.sqlDatabase.selectQuery(
-            querySQL="SELECT filePath from fileVerify WHERE isSupported = 0 AND isNotCorrupted = 0 AND isNotVirus = 0"
-        )
-        allNeedVerifyFile = [fDir[0] for fDir in allFDir]
-        self.fileCount = len(allNeedVerifyFile)
-        self.fileVerifyProgress.setRange(0, self.fileCount)
-        self.fileVerifyProgress.setFormat("%v/%m File Diproses")
-        self.doneVerify = 0
-        self.verifyFileQueue = Queue()
-
-        self.pool = Pool(processes=self.numWorkers)
-        for file in allNeedVerifyFile:
-            self.pool.apply_async(backend.verifyImageFile, 
-                                  args=(file,), 
-                                  callback=self.verifyFileQueue.put)
-        self.pool.close()
-        self.t2.start(100)
-        self.t3.start(500)
-
-    def updateVerifyTable(self):
-        self.tabelVerifikasiModel.select()
-
-    def checkQueueVerifyFile(self):
-        """Timer untuk mengecek proses verifikasi"""
-        while not self.verifyFileQueue.empty():
-            ### ekstensiFile, formatFile, ukuranAwal, dukunganFile, tidakCorrupt, bukanVirus, namaFile
-            hasil = self.verifyFileQueue.get()
-            self._bufferVerifikasiModel.append(hasil)
-            self.doneVerify += 1
-            
-            if len(self._bufferVerifikasiModel) >= 5:
-                self.sqlDatabase.executeQuery(
-                    querySQL="UPDATE fileVerify SET fileExt = ?, fileFormat = ?, fileSize = ?, isSupported = ?, isNotCorrupted = ?, isNotVirus = ? WHERE fileName = ?",
-                    params=self._bufferVerifikasiModel, isMultipleParams=True
-                )
-                self._bufferVerifikasiModel.clear()
-
-            else:
-                self._bufferVerifikasiModel.append(hasil)
-
-            self.fileVerifyProgress.setValue(self.doneVerify)
-            if self.doneVerify == self.fileCount:
-                if len(self._bufferVerifikasiModel) > 0:
-                    self.sqlDatabase.executeQuery(
-                    querySQL="UPDATE fileVerify SET fileExt = ?, fileFormat = ?, fileSize = ?, isSupported = ?, isNotCorrupted = ?, isNotVirus = ? WHERE fileName = ?",
-                    params=self._bufferVerifikasiModel, isMultipleParams=True
-                )
-                    self._bufferVerifikasiModel.clear()
-                self.fileVerifyProgress.setFormat("Proses Selesai!")
-                self.t2.stop()
-                self.t3.stop()
-                self.pageTwoLanjut.setEnabled(True)
+        self.appIcon.setPixmap(appIconResize)
+        self.hattaakimGitHubIcon.setIcon(QIcon(":/aw_gitProfile"))
     
-    def continuePageTwo(self):
-        """Lanjut menuju halaman selanjutnya (halaman 3)"""
-        jawaban = bringQuestion(self, "Konfirmasi Untuk Melanjutkan",
-                                "Apakah hasil verifikasi yang ditunjukkan oleh halaman ini sudah memenuhi ekspektasi Anda?\nFile tidak didukung, corrupt dan berpotensi mengandung virus tidak akan diikutsertakan untuk proses kompresi.",
-                                "question", "yes", "no")
+    def openHattaakimGit(self):
+        """Fungsi yang ditrigger saat hattaakimGithubicon dipencet"""
+        jawaban = MM_.showMsg(self, "Pengalihan", "Anda akan dialihkan menuju konten web untuk membuka situs Github milik Hattaakim. Lanjutkan?", 
+                              QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if jawaban == QMessageBox.Yes:
-            for key, pushButtonList in self.allPages.items():
-                if key == 2:
-                    for pushButton in pushButtonList:
-                        pushButton.setEnabled(True)
-            self.pageTwoLanjut.setDisabled(True)
-            self.stackedWidget.setCurrentIndex(2)
-            self.pageThreeInit()
-
-    ###### Third Page Only #######
-    def pageThreeInit(self):
-        """Initialize page three supaya siap pakai"""
-        allVerifiedFilePath = self.sqlDatabase.selectQuery(
-            querySQL="SELECT filePath from fileVerify WHERE isSupported = 1 AND isNotCorrupted = 1 AND isNotVirus = 1"
-        )
-        allVerifiedFileFormat = self.sqlDatabase.selectQuery(
-            querySQL="SELECT fileFormat FROM fileVerify WHERE isSupported = 1 AND isNotCorrupted = 1 AND isNotVirus = 1"
-        )
-        self.allVerifiedFilePath = [os.path.dirname(fDir[0]) for fDir in allVerifiedFilePath]
-        self.allFilePathCategory = sorted(set(self.allVerifiedFilePath))
-        self.allFileFormatCategory = sorted(set(
-            [fCategory[0] for fCategory in allVerifiedFileFormat]
-        ))
-        self.pageThreeNext.setDisabled(True)
-        self.dirTujuan.setReadOnly(True)
-        self.ringkasanUpdater()
-
-    def megaPixelChanged(self, index):
-        """Respons on mpx changed below 18mp (index 1)"""
-        tips = "Resolusi dibawah 12mp mungkin menghasilkan gambar yang blur"
-        if index > 1:
-            if tips not in self.qualityTip:
-                self.qualityTip.append(tips)
-            self.qualityTipsUpdater()
-
-        elif index <=1:
-            if tips in self.qualityTip:
-                self.qualityTip.remove(tips)
-            self.qualityTipsUpdater()
-
-    def qualityChanged(self, value):
-        """Respons on quality changed below 70%"""
-        tips = r"Kualitas dibawah 70% berdampak pada kualitas secara langsung"
-        if value < 70:
-            if tips not in self.qualityTip:
-                self.qualityTip.append(tips)
-            self.qualityTipsUpdater()
-
-        elif value >= 70:
-            if tips in self.qualityTip:
-                self.qualityTip.remove(tips)
-            self.qualityTipsUpdater()
-
-    def qualityTipsUpdater(self):
-        """Updating the tips below the settings"""
-        baseText = "Saran:" if len(self.qualityTip) > 0 else "Saran: Semua terlihat baik!"
-        for number, tip in enumerate(self.qualityTip, start=1):
-            baseText += f"\n{number}. {tip}"
-        self.compressionTips.setText(baseText)
-
-    def chooseSaveDir(self):
-        """Memilih folder tujuan dengan syarat folder tujuan tidak boleh sama dengan folder asal foto"""
-        folderTujuan = chooseFolder(self, "Pilih Folder untuk menyimpan hasil")
-        if folderTujuan:
-            if folderTujuan not in self.allFilePathCategory:
-                self.saveDir = folderTujuan
-                self.dirTujuan.setText(self.saveDir)
-
-            else:
-                showInfo(self, "Kesalahan: Folder Sama",
-                         "Maaf, Anda tidak diizinkan untuk menyimpan gambar hasil kompresi pada folder yang sama dengan gambar aslinya. Silahkan pilih folder yang lain!", 
-                         "info")
-
-    def deleteOriginalFile(self):
-        """BERBAHAYA: Sistem menghapus file asli (original) setelah kompresi selesai"""
-        if self.hapusFIleAsli.checkState() == Qt.CheckState.Checked:
-            jawaban = bringQuestion(self, "Area Berbahaya", 
-                                    "Apakah Anda yakin untuk menghapus file asli Anda setelah proses kompresi selesai (tidak direkomendasikan?\nFile asli yang akan dihapus adalah file yang telah diverifikasi.",
-                                    "warning", "yes", "no")
-            if jawaban == QMessageBox.Yes:
-                showInfo(self, "Area Berbahaya", "File terverifikasi akan dihapus setelah proses kompresi selesai!", 'warning')
-                self.hapusFIleAsli.setCheckState(Qt.CheckState.Checked)
-
-            else:
-                self.hapusFIleAsli.setCheckState(Qt.CheckState.Unchecked)
-
-        else:
-            self.hapusFIleAsli.setCheckState(Qt.CheckState.Unchecked)
-
-    def ringkasanUpdater(self):
-        """Fungsi untuk memperbarui ringkasan"""
-        headerText = ""
-
-        strukturSummary = [
-            f"{len(self.allVerifiedFilePath)} dari {self.tabelVerifikasiModel.rowCount()} foto akan diproses",
-            f"Foto yang diproses memiliki ekstensi {",".join(self.allFileFormatCategory[:-1]) + " dan " + self.allFileFormatCategory[-1] if len(self.allFileFormatCategory) > 1 else self.allFileFormatCategory[0]}",
-            f"Hasil kompresi beresolusi {self.imgMpx.currentText()} dan mempertahankan {self.imgCompress.value()}% kualitas aslinya",
-        ]
-        if len(self.dirTujuan.text()) > 0:
-            self.pageThreeInteractable[-1].setEnabled(True)
-            strukturSummary.append(f"Hasil disimpan pada folder {self.dirTujuan.text()}")
-
-        if self.hapusFIleAsli.checkState() == Qt.CheckState.Checked:
-            strukturSummary.append("Foto asli akan dihapus setelah diproses untuk kompresi")
-
-        for number, summaryCategory in enumerate(strukturSummary, 1):
-            headerText += f"{number}. {summaryCategory}\n"
-        self.dataSummary.setText(headerText)
-
-    def continuePageThreeVerify(self):
-        """Lanjut menuju halaman terakhir (halaman 4)"""
-        if len(self.dirTujuan.text()) > 0:
-            if not os.path.isdir(self.dirTujuan.text()):
-                os.makedirs(self.dirTujuan.text(), exist_ok=True)
-            for qObject in self.pageThreeInteractable:
-                qObject.setDisabled(True)
-            self.continuePageThree()
-
-        else:
-            showInfo(self, "Ups! Ada yang Dilupakan", 
-                     "Anda belum memilih lokasi penyimpanan (folder) untuk menyimpan file hasil kompresi. Silahkan pilih lokasinya terlebih dahulu!",
-                     'error')
-
-    def continuePageThree(self):
-        """Trigger untuk menuju halaman terakhir"""
-        for key, pushButtonList in self.allPages.items():
-            if key == 3:
-                for pushButton in pushButtonList:
-                    pushButton.setEnabled(True)
-        self.stackedWidget.setCurrentIndex(3)
-        self.pageForthInit()
-
-    ##### Forth (Last) Page Only #####
-    def pageForthInit(self):
-        """Fungsi untuk mempersiapkan halaman terakhir"""
-        if not self.fileCompressionTable.model():
-            self.fileCompressionTable.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-            self.fileCompressionTable.setModel(self.fileCompressionTableModel)
-            self.fileCompressionTableModel.select()
-            self.fileCompressionTable.hideColumn(0)
-
-            delegateTableCenterAlign = TableAlignDelegate(Qt.AlignmentFlag.AlignCenter, self.fileCompressionTable)
-            delegateTableLeftAlign = TableAlignDelegate(Qt.AlignmentFlag.AlignLeft, self.fileCompressionTable)
-            delegateTableInterpret = InterpretTableDelegate(Qt.AlignmentFlag.AlignCenter, self.fileCompressionTable)
-            delegateFileSizeReadable = FileSizeTableDelegate(Qt.AlignmentFlag.AlignCenter, self.fileCompressionTable)
-            self.fileCompressionTable.setItemDelegateForColumn(1, delegateTableCenterAlign)
-            self.fileCompressionTable.setItemDelegateForColumn(2, delegateTableInterpret)
-            for i in range(3,6):
-                self.fileCompressionTable.setItemDelegateForColumn(i, delegateFileSizeReadable)
-            self.fileCompressionTable.setItemDelegateForColumn(6, delegateTableLeftAlign)
-            self.fileCompressionTable.setItemDelegateForColumn(7, delegateTableInterpret)
-
-        allVerifiedFilePath = self.sqlDatabase.selectQuery(
-            querySQL="SELECT filePath from fileVerify WHERE isSupported = 1 AND isNotCorrupted = 1 AND isNotVirus = 1"
-        )
-        self.fileToCompress = [fPath[0] for fPath in allVerifiedFilePath]
-        self.preferredMaxPix = int("".join([char for char in self.imgMpx.currentText() if char.isdigit()]))*100000
-        self.preferredQuality = self.imgCompress.value()
-        self.deleteOriFile = True if self.hapusFIleAsli.checkState() == Qt.CheckState.Checked else False
-        self.fileCompressionProgress.setFormat("Belum Dimulai!")
-
-    def compressFotoParalell(self):
-        """Proses parallel untuk kompres gambar"""
-        jawaban = bringQuestion(self, "Konfirmasi: Proses Kompresi",
-                                "Apakah Anda yakin ingin memulai proses kompresi? Proses tidak dapat dihentikan, sehingga Anda tidak dapat menutup aplikasi ini demi mencegah kegagalan sistem.",
-                                "question", 'yes', 'no')
-        if jawaban == QMessageBox.Yes:
-            self.nowExitAble = False
-            self.startCompression.setDisabled(True)
-            self.compressTask = Pool(processes=self.numWorkers)
-            self.fileCompressionProgress.setRange(0, len(self.fileToCompress))
-            self.fileCompressionProgress.setFormat("%v/%m File Dikompresi")
-            for fDir in self.fileToCompress:
-                self.compressTask.apply_async(compressModule.compressImage,
-                                        args=(fDir, self.saveDir, self.preferredMaxPix, self.preferredQuality, self.deleteOriFile),
-                                        callback=self.compressTaskComms.put)
-            self.compressTask.close()
-            self.t4.start(100)
-            self.t5.start(500)
-
-    def updateTable(self):
-        self.fileCompressionTableModel.select()
-
-    def checkCompressProgress(self):
-        """Fungsi untuk mengecek proses verifikasi"""
-        while not self.compressTaskComms.empty():
-            hasil = self.compressTaskComms.get()
-            self._bufferCompressionProgress.append(hasil)
-            self.doneCompress +=1
-            if len(self._bufferCompressionProgress) >= 5:
-                self.sqlDatabase.executeQuery(
-                    querySQL="UPDATE fileProcess SET fileStatus = ?, fileSize1 = ?, sizeReduced = ?, fileSavePath = ?, fileDeleted = ? WHERE fileName = ?",
-                    params=self._bufferCompressionProgress, isMultipleParams=True
-                )
-                self._bufferCompressionProgress.clear()
-            
-            self.fileCompressionProgress.setValue(self.doneCompress)
-            if self.doneCompress == len(self.fileToCompress):
-                if len(self._bufferCompressionProgress) > 0:
-                    self.sqlDatabase.executeQuery(
-                    querySQL="UPDATE fileProcess SET fileStatus = ?, fileSize1 = ?, sizeReduced = ?, fileSavePath = ?, fileDeleted = ? WHERE fileName = ?",
-                    params=self._bufferCompressionProgress, isMultipleParams=True
-                )
-                    self._bufferCompressionProgress.clear()
-                self.t4.stop()
-                self.t5.stop()
-                self.nowExitAble = True
-
-                totalPenghematan = self.sqlDatabase.selectQuery(
-                    querySQL="SELECT SUM(sizeReduced) FROM fileProcess WHERE fileStatus = 1"
-                )
-                self.fileCompressionProgress.setFormat(f"Proses Selesai. Anda menghemat {humanReadableSize(totalPenghematan[0][0])}")
+            webbrowser.open_new(self.githubLink)
 
     def closeEvent(self, event):
-        """Preventing user for accidently closing application"""
-        if self.nowExitAble:
-            jawaban = bringQuestion(self, "Keluar Aplikasi?", "Apakah Anda yakin ingin keluar dari aplikasi?",
-                                    ikon="question", tombol1="yes", tombol2="no")
-            if jawaban == QMessageBox.StandardButton.Yes:
-                app.cleanSocket()
-                event.accept()
-
-            else:
-                event.ignore()
-
-        else:
-            showInfo(self, "Penutupan Aplikasi: Ditolak!",
-                     "Sistem sedang menolak penutupan aplikasi secara keseluruhan karena ada proses berat yang sedang berjalan. Harap coba lagi ketika proses sudah selesai!",
-                     'error')
-            event.ignore()
+        self.hide()
 
 if __name__ == "__main__":
     app = SingleInstance(sys.argv)
+    MM_ = MessageBoxManager()
     if app.isRunning:
-        showInfo(None, "Informasi", 
-                "Aplikasi sudah berjalan di perangkat Anda. Silahkan cek kembali!", 'info')
+        MM_.showMsg(None, "Informasi",
+                    "Aplikasi sudah berjalan di perangkat Anda. Silahkan cek kembali!",
+                    QMessageBox.Icon.Information, QMessageBox.StandardButton.Ok)
         sys.exit(0)
 
     else:
+        app.setQuitOnLastWindowClosed(False)
         WM_ = WindowManager()
         firstPage = WM_.openWindow(HomeScreen)
-        firstPage.show()
+        firstPage.raise_()
         app.exec()

@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>910</width>
-    <height>600</height>
+    <height>781</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -32,7 +32,8 @@
          </size>
         </property>
         <property name="styleSheet">
-         <string notr="true">background-color:transparent</string>
+         <string notr="true">background-color:transparent;
+border:0px</string>
         </property>
         <property name="text">
          <string>Tambah File
@@ -64,7 +65,8 @@ atau Foto</string>
          </size>
         </property>
         <property name="styleSheet">
-         <string notr="true">background-color:transparent</string>
+         <string notr="true">background-color:transparent;
+border:0px</string>
         </property>
         <property name="text">
          <string>Hapus File
@@ -96,7 +98,8 @@ Terpilih</string>
          </size>
         </property>
         <property name="styleSheet">
-         <string notr="true">background-color:transparent</string>
+         <string notr="true">background-color:transparent;
+border:0px</string>
         </property>
         <property name="text">
          <string>Batal Hapus
@@ -135,7 +138,8 @@ File Terpilih</string>
          </size>
         </property>
         <property name="styleSheet">
-         <string notr="true">background-color:transparent</string>
+         <string notr="true">background-color:transparent;
+border:0px</string>
         </property>
         <property name="text">
          <string>Verifikasi
@@ -167,7 +171,8 @@ File</string>
          </size>
         </property>
         <property name="styleSheet">
-         <string notr="true">background-color:transparent</string>
+         <string notr="true">background-color:transparent;
+border:0px</string>
         </property>
         <property name="text">
          <string>Pengaturan
@@ -199,7 +204,8 @@ Kompresi</string>
          </size>
         </property>
         <property name="styleSheet">
-         <string notr="true">background-color:transparent</string>
+         <string notr="true">background-color:transparent;
+border:0px</string>
         </property>
         <property name="text">
          <string>Mulai
@@ -238,7 +244,8 @@ Kompresi</string>
          </size>
         </property>
         <property name="styleSheet">
-         <string notr="true">background-color:transparent</string>
+         <string notr="true">background-color:transparent;
+border:0px</string>
         </property>
         <property name="text">
          <string>Tunjukkan
@@ -270,7 +277,8 @@ File</string>
          </size>
         </property>
         <property name="styleSheet">
-         <string notr="true">background-color:transparent</string>
+         <string notr="true">background-color:transparent;
+border:0px</string>
         </property>
         <property name="text">
          <string>Refresh
@@ -288,14 +296,70 @@ Tabel</string>
        </widget>
       </item>
       <item>
+       <widget class="Line" name="line_3">
+        <property name="orientation">
+         <enum>Qt::Orientation::Vertical</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QGroupBox" name="runningProgress">
+        <property name="font">
+         <font>
+          <pointsize>10</pointsize>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="title">
+         <string>Proses Sedang Berjalan</string>
+        </property>
+        <layout class="QVBoxLayout" name="verticalLayout_2">
+         <item>
+          <widget class="QProgressBar" name="runningProgressBar">
+           <property name="styleSheet">
+            <string notr="true">QProgressBar{
+	border: 2px solid transparent;
+	background: transparent;
+	text-align: center
+}
+QProgressBar::chunk{
+	background: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:1, stop:0 rgba(0, 190, 0, 255), stop:1 rgba(95, 255, 0, 255));
+	border-radius:8px
+}</string>
+           </property>
+           <property name="value">
+            <number>24</number>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="RunningProgressCaption">
+           <property name="font">
+            <font>
+             <pointsize>9</pointsize>
+             <bold>false</bold>
+            </font>
+           </property>
+           <property name="text">
+            <string>A bit caption about the process</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignJustify|Qt::AlignmentFlag::AlignTop</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
        <spacer name="horizontalSpacer">
         <property name="orientation">
          <enum>Qt::Orientation::Horizontal</enum>
         </property>
         <property name="sizeHint" stdset="0">
          <size>
-          <width>869</width>
-          <height>20</height>
+          <width>261</width>
+          <height>77</height>
          </size>
         </property>
        </spacer>
@@ -327,7 +391,7 @@ Tabel</string>
      <x>0</x>
      <y>0</y>
      <width>910</width>
-     <height>22</height>
+     <height>33</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuPengaturan">
@@ -349,23 +413,15 @@ Tabel</string>
      <addaction name="autoStartOff"/>
     </widget>
     <addaction name="menuJumlah_CPU_Digunakan"/>
-    <addaction name="separator"/>
     <addaction name="menuMulai_Otomatis"/>
+    <addaction name="separator"/>
+    <addaction name="actionMinimkan_Aplikasi_ke_Baki"/>
    </widget>
    <widget class="QMenu" name="menuTentang">
     <property name="title">
      <string>Informasi Lainnya</string>
     </property>
-    <widget class="QMenu" name="menuDibuat_oleh_Hattaakim">
-     <property name="title">
-      <string>Dibuat oleh @Hattaakim</string>
-     </property>
-     <addaction name="actionHalaman_Github"/>
-     <addaction name="actionHalaman_Instagram"/>
-     <addaction name="actionHubungi_Developer_Email"/>
-    </widget>
     <addaction name="actionTentang_Aplikasi"/>
-    <addaction name="menuDibuat_oleh_Hattaakim"/>
    </widget>
    <addaction name="menuPengaturan"/>
    <addaction name="menuTentang"/>
@@ -420,6 +476,14 @@ Tabel</string>
   <action name="actionHubungi_Developer_Email">
    <property name="text">
     <string>Hubungi Developer (Email)</string>
+   </property>
+  </action>
+  <action name="actionMinimkan_Aplikasi_ke_Baki">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Minimkan Aplikasi ke Baki</string>
    </property>
   </action>
  </widget>
