@@ -298,11 +298,6 @@
              </item>
              <item>
               <property name="text">
-               <string>JPG</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
                <string>JPEG2000</string>
               </property>
              </item>
