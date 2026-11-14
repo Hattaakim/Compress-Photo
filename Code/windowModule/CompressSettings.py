@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'CompressSettingsERpDde.ui'
+## Form generated from reading UI file 'CompressSettingsIaxWvn.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.12.0
 ##
@@ -172,7 +172,6 @@ class Ui_MainWindow(object):
         self.saveFormat.addItem("")
         self.saveFormat.addItem("")
         self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
         self.saveFormat.setObjectName(u"saveFormat")
 
         self.verticalLayout_3.addWidget(self.saveFormat)
@@ -298,16 +297,15 @@ class Ui_MainWindow(object):
         self.saveLocation.setPlaceholderText(QCoreApplication.translate("MainWindow", u"Mendukung Drag and Drop", None))
         self.chooseDir.setText(QCoreApplication.translate("MainWindow", u"Pilih Folder", None))
         self.saveFormat.setItemText(0, QCoreApplication.translate("MainWindow", u"JPEG", None))
-        self.saveFormat.setItemText(1, QCoreApplication.translate("MainWindow", u"JPG", None))
-        self.saveFormat.setItemText(2, QCoreApplication.translate("MainWindow", u"JPEG2000", None))
-        self.saveFormat.setItemText(3, QCoreApplication.translate("MainWindow", u"PNG", None))
-        self.saveFormat.setItemText(4, QCoreApplication.translate("MainWindow", u"HEIF", None))
-        self.saveFormat.setItemText(5, QCoreApplication.translate("MainWindow", u"HEIC", None))
-        self.saveFormat.setItemText(6, QCoreApplication.translate("MainWindow", u"WEBP", None))
-        self.saveFormat.setItemText(7, QCoreApplication.translate("MainWindow", u"BMP", None))
-        self.saveFormat.setItemText(8, QCoreApplication.translate("MainWindow", u"TIFF", None))
-        self.saveFormat.setItemText(9, QCoreApplication.translate("MainWindow", u"ICO", None))
-        self.saveFormat.setItemText(10, QCoreApplication.translate("MainWindow", u"AVIF", None))
+        self.saveFormat.setItemText(1, QCoreApplication.translate("MainWindow", u"JPEG2000", None))
+        self.saveFormat.setItemText(2, QCoreApplication.translate("MainWindow", u"PNG", None))
+        self.saveFormat.setItemText(3, QCoreApplication.translate("MainWindow", u"HEIF", None))
+        self.saveFormat.setItemText(4, QCoreApplication.translate("MainWindow", u"HEIC", None))
+        self.saveFormat.setItemText(5, QCoreApplication.translate("MainWindow", u"WEBP", None))
+        self.saveFormat.setItemText(6, QCoreApplication.translate("MainWindow", u"BMP", None))
+        self.saveFormat.setItemText(7, QCoreApplication.translate("MainWindow", u"TIFF", None))
+        self.saveFormat.setItemText(8, QCoreApplication.translate("MainWindow", u"ICO", None))
+        self.saveFormat.setItemText(9, QCoreApplication.translate("MainWindow", u"AVIF", None))
 
         self.groupBox_2.setTitle(QCoreApplication.translate("MainWindow", u"Algoritma Resampling", None))
         self.resamplingAlgorithm.setItemText(0, QCoreApplication.translate("MainWindow", u"NEAREST", None))
