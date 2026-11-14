@@ -47,5 +47,13 @@
         <!-- (is) IMAGE SAMPLE ICON-->
         <file alias="is_scaleUp">i/is/scaleUp.png</file>
         <file alias="is_scaleDown">i/is/scaleDown.png</file>
+
+        <!-- (aw) ABOUT WINDOW ICON-->
+        <file alias="aw_gitProfile">i/aw/gitProfile.png</file>
+
+        <!-- (st) SYSTEM TRAY ICON-->
+        <file alias="st_showApp">i/st/showApp.png</file>
+        <file alias="st_closeApp">i/st/closeApp.png</file>
+        <file alias="st_aboutApp">i/st/aboutApp.png</file>
     </qresource>
 </RCC>
