@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>442</width>
-    <height>517</height>
+    <width>564</width>
+    <height>556</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -34,7 +34,7 @@
     <item>
      <widget class="QLabel" name="label_13">
       <property name="text">
-       <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;justify&quot;&gt;Silahkan menyimak rincian berikut ini sebelum memulai proses kompresi.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+       <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;justify&quot;&gt;Berikut ini adalah detail kompresi untuk seluruh file foto yang telah diverifikasi. Silahkan baca dengan detail sebelum melanjutkan!&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
       </property>
       <property name="wordWrap">
        <bool>true</bool>
@@ -51,7 +51,7 @@
     <item>
      <widget class="QGroupBox" name="groupBox_2">
       <property name="title">
-       <string>Foto yang Dikompresi</string>
+       <string>Pendataan Foto</string>
       </property>
       <layout class="QVBoxLayout" name="verticalLayout_9">
        <item>
@@ -96,7 +96,7 @@
                   </size>
                  </property>
                  <property name="text">
-                  <string>Dibatalkan</string>
+                  <string>Foto Dibatalkan</string>
                  </property>
                 </widget>
                </item>
@@ -115,7 +115,7 @@
                   </size>
                  </property>
                  <property name="text">
-                  <string>Ditolak</string>
+                  <string>Foto Ditolak</string>
                  </property>
                 </widget>
                </item>
@@ -134,7 +134,7 @@
                   </size>
                  </property>
                  <property name="text">
-                  <string>Jenis Foto</string>
+                  <string>Segmentasi Foto</string>
                  </property>
                 </widget>
                </item>
@@ -405,6 +405,25 @@
              </property>
             </widget>
            </item>
+           <item>
+            <widget class="QLabel" name="label_22">
+             <property name="minimumSize">
+              <size>
+               <width>140</width>
+               <height>0</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>140</width>
+               <height>16777215</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>Hapus Foto Asli</string>
+             </property>
+            </widget>
+           </item>
           </layout>
          </item>
          <item>
@@ -572,109 +591,42 @@
             </widget>
            </item>
            <item>
-            <widget class="QComboBox" name="saveFormat">
-             <item>
-              <property name="text">
-               <string>JPEG</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>JPG</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>JPEG2000</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>PNG</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>HEIF</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>HEIC</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>WEBP</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>BMP</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>TIFF</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>ICO</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>AVIF</string>
-              </property>
-             </item>
+            <widget class="QLineEdit" name="saveFormat">
+             <property name="toolTip">
+              <string/>
+             </property>
+             <property name="inputMask">
+              <string/>
+             </property>
+             <property name="placeholderText">
+              <string/>
+             </property>
             </widget>
            </item>
            <item>
-            <widget class="QComboBox" name="resamplingAlgorithm">
-             <property name="currentIndex">
-              <number>0</number>
+            <widget class="QLineEdit" name="resamplingAlgorithm">
+             <property name="toolTip">
+              <string/>
              </property>
-             <item>
-              <property name="text">
-               <string>NEAREST</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>LANCZOS (Direkomendasikan)</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>BILINEAR</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>BICUBIC</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>BOX</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>HAMMING</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>MKS2013 (Rekomendasi Kedua)</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>MKS2021</string>
-              </property>
-             </item>
+             <property name="inputMask">
+              <string/>
+             </property>
+             <property name="placeholderText">
+              <string/>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLineEdit" name="hapusFileAsli">
+             <property name="toolTip">
+              <string/>
+             </property>
+             <property name="inputMask">
+              <string/>
+             </property>
+             <property name="placeholderText">
+              <string/>
+             </property>
             </widget>
            </item>
           </layout>
@@ -682,13 +634,6 @@
         </layout>
        </item>
       </layout>
-     </widget>
-    </item>
-    <item>
-     <widget class="QCheckBox" name="deleteOriginalFile">
-      <property name="text">
-       <string>Hapus File Asli</string>
-      </property>
      </widget>
     </item>
     <item>
@@ -709,7 +654,7 @@
       <item>
        <widget class="QPushButton" name="changeSettings">
         <property name="text">
-         <string>Ubah Pengaturan</string>
+         <string>Buka Pengaturan</string>
         </property>
        </widget>
       </item>
