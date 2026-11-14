@@ -1,7 +1,8 @@
 from PySide6.QtSql import QSqlDatabase, QSqlQuery
 from PySide6.QtCore import QDir, QFile, QSettings, QStandardPaths, QTextStream
-import os, json, platform, numpy, cv2, pillow_heif
+import os, json, platform, gc, pillow_heif, ctypes
 from typing import Literal
+from ctypes import wintypes
 from PIL import Image
 
 pillow_heif.register_heif_opener()
@@ -142,6 +143,7 @@ class UserPersonalization:
         self.userConfigurationStruct = {
             "perfSettings": ["threadUsageMode", "threadUsageUserDefinied"],
             "autoStart": ["isEnabled"],
+            "minimizeTray": ["isEnabled"],
             "compressSettings": ["megaPixel", "compressRatio", "saveLoc", "saveFormat", "deleteOriFile", "resamplingAlgorithm"]
         }
         self.userConfigurationCache = None
@@ -162,6 +164,7 @@ class UserPersonalization:
         defaultConfigStruct = {
             "perfSettings": {"threadUsageMode": 0, "threadUsageUserDefinied": 0},
             "autoStart": {"isEnabled": 0},
+            "minimizeTray": {"isEnabled": 0},
             "compressSettings": {"megaPixel": 12, "compressRatio": 85, 
                                  "saveLoc": "default", "saveFormat" : "JPEG", 
                                  "deleteOriFile": 0, "resamplingAlgorithm":1},
@@ -175,6 +178,7 @@ class UserPersonalization:
     def editUserConfig(self,
                        which:Literal['perfSettings',
                                      'autoStart',
+                                     'minimizeTray',
                                      'compressSettings'],
                        index:int, newVal):
         """Fungsi untuk mengedit user config berdasarkan (key, index ke?)"""
@@ -189,6 +193,7 @@ class UserPersonalization:
     def getUserConfig(self, 
                       which:Literal['perfSettings', 
                                     'autoStart', 
+                                    'minimizeTray',
                                     'compressSettings'], 
                       index:int):
         """Fungsi untuk mendapatkan user config berdasarkan (key, index ke?)"""
@@ -286,3 +291,85 @@ def filterRedundantPath(listOfPath):
         if not isRedundant:
             finalPath.append(path)
     return finalPath
+
+##### DO NOT CHANGE WITH NO REASON #####
+# WINDOWS C_API CODE
+# FOR WINDOWS ONLY
+# LINUX NGGAK SUPPORT YA
+class Process_pPState(ctypes.Structure):
+    """Pointer Power Throttling State"""
+    _fields_ = [
+        ('Version', wintypes.ULONG),
+        ('ControlMask', wintypes.ULONG),
+        ('StateMask', wintypes.ULONG)
+    ]
+
+class WinAPIError(Exception):
+    def __init__(self, messages, error:int):
+        self.errorCode = {5: "Akses Ditolak (Kurang izin sistem)",
+                          87: "Windows API Anda tidak mendukung (depreciated)",
+                          6: "Kesalahan penanganan Handle"
+        }
+        super().__init__(f"{messages}: {self.errorCode.get(error, "Kesalahan Tidak Diketahui (Hubungi Developer Segera)")}")
+
+class ecoQOS:
+    def __init__(self):
+        self.kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+
+        self.allPriorityClass = {0: 0x00000040,
+                                 1: 0x20}
+
+    def setPowerMode(self, priorityClass:Literal[0,1]):
+        if priorityClass == 0:
+            gc.set_threshold(100,5,5)
+            gc.collect()
+
+        elif priorityClass == 1:
+            gc.set_threshold(700,10,10)
+            gc.collect()
+
+        PP_THROOTLING_EXEC_SPEED = 0x1 if priorityClass == 0 else 0x0
+        PP_THROOTLING_VER = 1
+        PPThrootling = 4
+        PROCESS_QUERY_INFORMATION = 0X0400
+        PROCESS_SET_INFORMATION = 0X0200
+        PRIORITY_CLASS=self.allPriorityClass[priorityClass]
+
+        self.kernel32.SetProcessInformation.argtypes = (wintypes.HANDLE, 
+                                                        wintypes.DWORD, 
+                                                        wintypes.LPVOID, 
+                                                        wintypes.DWORD)
+        self.kernel32.SetProcessInformation.restype = wintypes.BOOL
+        self.kernel32.OpenProcess.argtypes = (wintypes.DWORD, 
+                                              wintypes.BOOL, 
+                                              wintypes.DWORD)
+        self.kernel32.OpenProcess.restype = wintypes.HANDLE
+
+        pid = self.kernel32.GetCurrentProcessId()
+        pPState = Process_pPState()
+        pPState.Version = PP_THROOTLING_VER
+        pPState.ControlMask = PP_THROOTLING_EXEC_SPEED
+        pPState.StateMask = PP_THROOTLING_EXEC_SPEED
+
+        hProcess = self.kernel32.OpenProcess(PROCESS_QUERY_INFORMATION|PROCESS_SET_INFORMATION, False, pid)
+        if hProcess == 0:
+            raise WinAPIError(f"Gagal membuka proses {pid}", ctypes.get_last_error())
+
+        setPriority = self.kernel32.SetPriorityClass(hProcess, PRIORITY_CLASS)
+        if not setPriority:
+            raise WinAPIError(f"Gagal menyetel prioritas aplikasi", ctypes.get_last_error())
+
+        setProcessInfo = self.kernel32.SetProcessInformation(hProcess, PPThrootling,
+                                                                ctypes.byref(pPState), ctypes.sizeof(pPState))
+        if not setProcessInfo:
+            raise WinAPIError(f"Gagal menyetel informasi proses ECO", ctypes.get_last_error())
+
+        pPState.ControlMask = 0
+        pPState.StateMask = 0
+
+        getProcessInfo = self.kernel32.GetProcessInformation(hProcess, PPThrootling,
+                                                             ctypes.byref(pPState), ctypes.sizeof(pPState))
+        if not getProcessInfo:
+            raise WinAPIError(f"Gagak memverifikasi status ecoQOS", ctypes.get_last_error())
+        
+        self.kernel32.CloseHandle(hProcess)
