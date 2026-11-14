@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'MainWindowMiYQfa.ui'
+## Form generated from reading UI file 'MainWindowGrfGDa.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.12.0
 ##
@@ -16,16 +16,17 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QIcon, QImage, QKeySequence, QLinearGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
-from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QHeaderView,
-    QMainWindow, QMenu, QMenuBar, QSizePolicy,
-    QSpacerItem, QTableView, QToolButton, QTreeView,
-    QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QFrame, QGroupBox, QHBoxLayout,
+    QHeaderView, QLabel, QMainWindow, QMenu,
+    QMenuBar, QProgressBar, QSizePolicy, QSpacerItem,
+    QTableView, QToolButton, QTreeView, QVBoxLayout,
+    QWidget)
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(910, 600)
+        MainWindow.resize(910, 781)
         self.cpuThreadAuto = QAction(MainWindow)
         self.cpuThreadAuto.setObjectName(u"cpuThreadAuto")
         self.cpuThreadAuto.setCheckable(True)
@@ -46,6 +47,9 @@ class Ui_MainWindow(object):
         self.actionHalaman_Instagram.setObjectName(u"actionHalaman_Instagram")
         self.actionHubungi_Developer_Email = QAction(MainWindow)
         self.actionHubungi_Developer_Email.setObjectName(u"actionHubungi_Developer_Email")
+        self.actionMinimkan_Aplikasi_ke_Baki = QAction(MainWindow)
+        self.actionMinimkan_Aplikasi_ke_Baki.setObjectName(u"actionMinimkan_Aplikasi_ke_Baki")
+        self.actionMinimkan_Aplikasi_ke_Baki.setCheckable(True)
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.verticalLayout = QVBoxLayout(self.centralwidget)
@@ -56,7 +60,8 @@ class Ui_MainWindow(object):
         self.addJob.setObjectName(u"addJob")
         self.addJob.setMinimumSize(QSize(70, 80))
         self.addJob.setMaximumSize(QSize(70, 80))
-        self.addJob.setStyleSheet(u"background-color:transparent")
+        self.addJob.setStyleSheet(u"background-color:transparent;\n"
+"border:0px")
         self.addJob.setIconSize(QSize(40, 40))
         self.addJob.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
@@ -66,7 +71,8 @@ class Ui_MainWindow(object):
         self.deleteSelected.setObjectName(u"deleteSelected")
         self.deleteSelected.setMinimumSize(QSize(70, 80))
         self.deleteSelected.setMaximumSize(QSize(70, 80))
-        self.deleteSelected.setStyleSheet(u"background-color:transparent")
+        self.deleteSelected.setStyleSheet(u"background-color:transparent;\n"
+"border:0px")
         self.deleteSelected.setIconSize(QSize(40, 40))
         self.deleteSelected.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
@@ -76,7 +82,8 @@ class Ui_MainWindow(object):
         self.cancelDeleteSelected.setObjectName(u"cancelDeleteSelected")
         self.cancelDeleteSelected.setMinimumSize(QSize(70, 80))
         self.cancelDeleteSelected.setMaximumSize(QSize(70, 80))
-        self.cancelDeleteSelected.setStyleSheet(u"background-color:transparent")
+        self.cancelDeleteSelected.setStyleSheet(u"background-color:transparent;\n"
+"border:0px")
         self.cancelDeleteSelected.setIconSize(QSize(40, 40))
         self.cancelDeleteSelected.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
@@ -93,7 +100,8 @@ class Ui_MainWindow(object):
         self.startVerify.setObjectName(u"startVerify")
         self.startVerify.setMinimumSize(QSize(70, 80))
         self.startVerify.setMaximumSize(QSize(70, 80))
-        self.startVerify.setStyleSheet(u"background-color:transparent")
+        self.startVerify.setStyleSheet(u"background-color:transparent;\n"
+"border:0px")
         self.startVerify.setIconSize(QSize(40, 40))
         self.startVerify.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
@@ -103,7 +111,8 @@ class Ui_MainWindow(object):
         self.compressSettings.setObjectName(u"compressSettings")
         self.compressSettings.setMinimumSize(QSize(70, 80))
         self.compressSettings.setMaximumSize(QSize(70, 80))
-        self.compressSettings.setStyleSheet(u"background-color:transparent")
+        self.compressSettings.setStyleSheet(u"background-color:transparent;\n"
+"border:0px")
         self.compressSettings.setIconSize(QSize(40, 40))
         self.compressSettings.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
@@ -113,7 +122,8 @@ class Ui_MainWindow(object):
         self.startCompress.setObjectName(u"startCompress")
         self.startCompress.setMinimumSize(QSize(70, 80))
         self.startCompress.setMaximumSize(QSize(70, 80))
-        self.startCompress.setStyleSheet(u"background-color:transparent")
+        self.startCompress.setStyleSheet(u"background-color:transparent;\n"
+"border:0px")
         self.startCompress.setIconSize(QSize(40, 40))
         self.startCompress.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
@@ -130,7 +140,8 @@ class Ui_MainWindow(object):
         self.revealFile.setObjectName(u"revealFile")
         self.revealFile.setMinimumSize(QSize(70, 80))
         self.revealFile.setMaximumSize(QSize(70, 80))
-        self.revealFile.setStyleSheet(u"background-color:transparent")
+        self.revealFile.setStyleSheet(u"background-color:transparent;\n"
+"border:0px")
         self.revealFile.setIconSize(QSize(40, 40))
         self.revealFile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
@@ -140,13 +151,57 @@ class Ui_MainWindow(object):
         self.reloadTable.setObjectName(u"reloadTable")
         self.reloadTable.setMinimumSize(QSize(70, 80))
         self.reloadTable.setMaximumSize(QSize(70, 80))
-        self.reloadTable.setStyleSheet(u"background-color:transparent")
+        self.reloadTable.setStyleSheet(u"background-color:transparent;\n"
+"border:0px")
         self.reloadTable.setIconSize(QSize(40, 40))
         self.reloadTable.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
         self.horizontalLayout.addWidget(self.reloadTable)
 
-        self.horizontalSpacer = QSpacerItem(869, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        self.line_3 = QFrame(self.centralwidget)
+        self.line_3.setObjectName(u"line_3")
+        self.line_3.setFrameShape(QFrame.Shape.VLine)
+        self.line_3.setFrameShadow(QFrame.Shadow.Sunken)
+
+        self.horizontalLayout.addWidget(self.line_3)
+
+        self.runningProgress = QGroupBox(self.centralwidget)
+        self.runningProgress.setObjectName(u"runningProgress")
+        font = QFont()
+        font.setPointSize(10)
+        font.setBold(True)
+        self.runningProgress.setFont(font)
+        self.verticalLayout_2 = QVBoxLayout(self.runningProgress)
+        self.verticalLayout_2.setObjectName(u"verticalLayout_2")
+        self.runningProgressBar = QProgressBar(self.runningProgress)
+        self.runningProgressBar.setObjectName(u"runningProgressBar")
+        self.runningProgressBar.setStyleSheet(u"QProgressBar{\n"
+"	border: 2px solid transparent;\n"
+"	background: transparent;\n"
+"	text-align: center\n"
+"}\n"
+"QProgressBar::chunk{\n"
+"	background: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:1, stop:0 rgba(0, 190, 0, 255), stop:1 rgba(95, 255, 0, 255));\n"
+"	border-radius:8px\n"
+"}")
+        self.runningProgressBar.setValue(24)
+
+        self.verticalLayout_2.addWidget(self.runningProgressBar)
+
+        self.RunningProgressCaption = QLabel(self.runningProgress)
+        self.RunningProgressCaption.setObjectName(u"RunningProgressCaption")
+        font1 = QFont()
+        font1.setPointSize(9)
+        font1.setBold(False)
+        self.RunningProgressCaption.setFont(font1)
+        self.RunningProgressCaption.setAlignment(Qt.AlignmentFlag.AlignJustify|Qt.AlignmentFlag.AlignTop)
+
+        self.verticalLayout_2.addWidget(self.RunningProgressCaption)
+
+
+        self.horizontalLayout.addWidget(self.runningProgress)
+
+        self.horizontalSpacer = QSpacerItem(261, 77, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         self.horizontalLayout.addItem(self.horizontalSpacer)
 
@@ -172,7 +227,7 @@ class Ui_MainWindow(object):
         MainWindow.setCentralWidget(self.centralwidget)
         self.menubar = QMenuBar(MainWindow)
         self.menubar.setObjectName(u"menubar")
-        self.menubar.setGeometry(QRect(0, 0, 910, 22))
+        self.menubar.setGeometry(QRect(0, 0, 910, 33))
         self.menuPengaturan = QMenu(self.menubar)
         self.menuPengaturan.setObjectName(u"menuPengaturan")
         self.menuJumlah_CPU_Digunakan = QMenu(self.menuPengaturan)
@@ -181,24 +236,19 @@ class Ui_MainWindow(object):
         self.menuMulai_Otomatis.setObjectName(u"menuMulai_Otomatis")
         self.menuTentang = QMenu(self.menubar)
         self.menuTentang.setObjectName(u"menuTentang")
-        self.menuDibuat_oleh_Hattaakim = QMenu(self.menuTentang)
-        self.menuDibuat_oleh_Hattaakim.setObjectName(u"menuDibuat_oleh_Hattaakim")
         MainWindow.setMenuBar(self.menubar)
 
         self.menubar.addAction(self.menuPengaturan.menuAction())
         self.menubar.addAction(self.menuTentang.menuAction())
         self.menuPengaturan.addAction(self.menuJumlah_CPU_Digunakan.menuAction())
-        self.menuPengaturan.addSeparator()
         self.menuPengaturan.addAction(self.menuMulai_Otomatis.menuAction())
+        self.menuPengaturan.addSeparator()
+        self.menuPengaturan.addAction(self.actionMinimkan_Aplikasi_ke_Baki)
         self.menuJumlah_CPU_Digunakan.addAction(self.cpuThreadAuto)
         self.menuJumlah_CPU_Digunakan.addAction(self.cpuThreadUserSet)
         self.menuMulai_Otomatis.addAction(self.autoStartOn)
         self.menuMulai_Otomatis.addAction(self.autoStartOff)
         self.menuTentang.addAction(self.actionTentang_Aplikasi)
-        self.menuTentang.addAction(self.menuDibuat_oleh_Hattaakim.menuAction())
-        self.menuDibuat_oleh_Hattaakim.addAction(self.actionHalaman_Github)
-        self.menuDibuat_oleh_Hattaakim.addAction(self.actionHalaman_Instagram)
-        self.menuDibuat_oleh_Hattaakim.addAction(self.actionHubungi_Developer_Email)
 
         self.retranslateUi(MainWindow)
 
@@ -215,6 +265,7 @@ class Ui_MainWindow(object):
         self.actionHalaman_Github.setText(QCoreApplication.translate("MainWindow", u"Halaman Github", None))
         self.actionHalaman_Instagram.setText(QCoreApplication.translate("MainWindow", u"Halaman Instagram", None))
         self.actionHubungi_Developer_Email.setText(QCoreApplication.translate("MainWindow", u"Hubungi Developer (Email)", None))
+        self.actionMinimkan_Aplikasi_ke_Baki.setText(QCoreApplication.translate("MainWindow", u"Minimkan Aplikasi ke Baki", None))
         self.addJob.setText(QCoreApplication.translate("MainWindow", u"Tambah File\n"
 "atau Foto", None))
         self.deleteSelected.setText(QCoreApplication.translate("MainWindow", u"Hapus File\n"
@@ -231,10 +282,11 @@ class Ui_MainWindow(object):
 "File", None))
         self.reloadTable.setText(QCoreApplication.translate("MainWindow", u"Refresh\n"
 "Tabel", None))
+        self.runningProgress.setTitle(QCoreApplication.translate("MainWindow", u"Proses Sedang Berjalan", None))
+        self.RunningProgressCaption.setText(QCoreApplication.translate("MainWindow", u"A bit caption about the process", None))
         self.menuPengaturan.setTitle(QCoreApplication.translate("MainWindow", u"Performa", None))
         self.menuJumlah_CPU_Digunakan.setTitle(QCoreApplication.translate("MainWindow", u"Jumlah CPU Digunakan", None))
         self.menuMulai_Otomatis.setTitle(QCoreApplication.translate("MainWindow", u"Mulai Otomatis", None))
         self.menuTentang.setTitle(QCoreApplication.translate("MainWindow", u"Informasi Lainnya", None))
-        self.menuDibuat_oleh_Hattaakim.setTitle(QCoreApplication.translate("MainWindow", u"Dibuat oleh @Hattaakim", None))
     # retranslateUi
 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'compressConfirmationGdnOSr.ui'
+## Form generated from reading UI file 'compressConfirmationYxaala.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.12.0
 ##
@@ -15,17 +15,16 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame,
-    QGroupBox, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QMainWindow, QPushButton, QSizePolicy,
-    QSpacerItem, QSpinBox, QTableView, QVBoxLayout,
-    QWidget)
+from PySide6.QtWidgets import (QApplication, QFrame, QGroupBox, QHBoxLayout,
+    QHeaderView, QLabel, QLineEdit, QMainWindow,
+    QPushButton, QSizePolicy, QSpacerItem, QSpinBox,
+    QTableView, QVBoxLayout, QWidget)
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(442, 517)
+        MainWindow.resize(564, 556)
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.verticalLayout_10 = QVBoxLayout(self.centralwidget)
@@ -217,6 +216,13 @@ class Ui_MainWindow(object):
 
         self.verticalLayout.addWidget(self.label_11)
 
+        self.label_22 = QLabel(self.groupBox)
+        self.label_22.setObjectName(u"label_22")
+        self.label_22.setMinimumSize(QSize(140, 0))
+        self.label_22.setMaximumSize(QSize(140, 16777215))
+
+        self.verticalLayout.addWidget(self.label_22)
+
 
         self.horizontalLayout.addLayout(self.verticalLayout)
 
@@ -288,34 +294,20 @@ class Ui_MainWindow(object):
 
         self.verticalLayout_3.addWidget(self.saveLocation)
 
-        self.saveFormat = QComboBox(self.groupBox)
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
-        self.saveFormat.addItem("")
+        self.saveFormat = QLineEdit(self.groupBox)
         self.saveFormat.setObjectName(u"saveFormat")
 
         self.verticalLayout_3.addWidget(self.saveFormat)
 
-        self.resamplingAlgorithm = QComboBox(self.groupBox)
-        self.resamplingAlgorithm.addItem("")
-        self.resamplingAlgorithm.addItem("")
-        self.resamplingAlgorithm.addItem("")
-        self.resamplingAlgorithm.addItem("")
-        self.resamplingAlgorithm.addItem("")
-        self.resamplingAlgorithm.addItem("")
-        self.resamplingAlgorithm.addItem("")
-        self.resamplingAlgorithm.addItem("")
+        self.resamplingAlgorithm = QLineEdit(self.groupBox)
         self.resamplingAlgorithm.setObjectName(u"resamplingAlgorithm")
 
         self.verticalLayout_3.addWidget(self.resamplingAlgorithm)
+
+        self.hapusFileAsli = QLineEdit(self.groupBox)
+        self.hapusFileAsli.setObjectName(u"hapusFileAsli")
+
+        self.verticalLayout_3.addWidget(self.hapusFileAsli)
 
 
         self.horizontalLayout.addLayout(self.verticalLayout_3)
@@ -325,11 +317,6 @@ class Ui_MainWindow(object):
 
 
         self.verticalLayout_10.addWidget(self.groupBox)
-
-        self.deleteOriginalFile = QCheckBox(self.centralwidget)
-        self.deleteOriginalFile.setObjectName(u"deleteOriginalFile")
-
-        self.verticalLayout_10.addWidget(self.deleteOriginalFile)
 
         self.horizontalLayout_2 = QHBoxLayout()
         self.horizontalLayout_2.setObjectName(u"horizontalLayout_2")
@@ -358,21 +345,18 @@ class Ui_MainWindow(object):
 
         self.retranslateUi(MainWindow)
 
-        self.resamplingAlgorithm.setCurrentIndex(0)
-
-
         QMetaObject.connectSlotsByName(MainWindow)
     # setupUi
 
     def retranslateUi(self, MainWindow):
         MainWindow.setWindowTitle(QCoreApplication.translate("MainWindow", u"MainWindow", None))
         self.label.setText(QCoreApplication.translate("MainWindow", u"Rincian Kompresi", None))
-        self.label_13.setText(QCoreApplication.translate("MainWindow", u"<html><head/><body><p align=\"justify\">Silahkan menyimak rincian berikut ini sebelum memulai proses kompresi.</p></body></html>", None))
-        self.groupBox_2.setTitle(QCoreApplication.translate("MainWindow", u"Foto yang Dikompresi", None))
+        self.label_13.setText(QCoreApplication.translate("MainWindow", u"<html><head/><body><p align=\"justify\">Berikut ini adalah detail kompresi untuk seluruh file foto yang telah diverifikasi. Silahkan baca dengan detail sebelum melanjutkan!</p></body></html>", None))
+        self.groupBox_2.setTitle(QCoreApplication.translate("MainWindow", u"Pendataan Foto", None))
         self.label_14.setText(QCoreApplication.translate("MainWindow", u"Siap Dikompresi", None))
-        self.label_15.setText(QCoreApplication.translate("MainWindow", u"Dibatalkan", None))
-        self.label_16.setText(QCoreApplication.translate("MainWindow", u"Ditolak", None))
-        self.label_20.setText(QCoreApplication.translate("MainWindow", u"Jenis Foto", None))
+        self.label_15.setText(QCoreApplication.translate("MainWindow", u"Foto Dibatalkan", None))
+        self.label_16.setText(QCoreApplication.translate("MainWindow", u"Foto Ditolak", None))
+        self.label_20.setText(QCoreApplication.translate("MainWindow", u"Segmentasi Foto", None))
         self.label_17.setText(QCoreApplication.translate("MainWindow", u"=", None))
         self.label_19.setText(QCoreApplication.translate("MainWindow", u"=", None))
         self.label_18.setText(QCoreApplication.translate("MainWindow", u"=", None))
@@ -398,6 +382,7 @@ class Ui_MainWindow(object):
         self.label_8.setText(QCoreApplication.translate("MainWindow", u"Lokasi Simpan", None))
         self.label_9.setText(QCoreApplication.translate("MainWindow", u"Format Simpan", None))
         self.label_11.setText(QCoreApplication.translate("MainWindow", u"Algoritma Resampling", None))
+        self.label_22.setText(QCoreApplication.translate("MainWindow", u"Hapus Foto Asli", None))
         self.label_5.setText(QCoreApplication.translate("MainWindow", u"=", None))
         self.label_6.setText(QCoreApplication.translate("MainWindow", u"=", None))
         self.label_7.setText(QCoreApplication.translate("MainWindow", u"=", None))
@@ -413,29 +398,22 @@ class Ui_MainWindow(object):
 #endif // QT_CONFIG(tooltip)
         self.saveLocation.setInputMask("")
         self.saveLocation.setPlaceholderText("")
-        self.saveFormat.setItemText(0, QCoreApplication.translate("MainWindow", u"JPEG", None))
-        self.saveFormat.setItemText(1, QCoreApplication.translate("MainWindow", u"JPG", None))
-        self.saveFormat.setItemText(2, QCoreApplication.translate("MainWindow", u"JPEG2000", None))
-        self.saveFormat.setItemText(3, QCoreApplication.translate("MainWindow", u"PNG", None))
-        self.saveFormat.setItemText(4, QCoreApplication.translate("MainWindow", u"HEIF", None))
-        self.saveFormat.setItemText(5, QCoreApplication.translate("MainWindow", u"HEIC", None))
-        self.saveFormat.setItemText(6, QCoreApplication.translate("MainWindow", u"WEBP", None))
-        self.saveFormat.setItemText(7, QCoreApplication.translate("MainWindow", u"BMP", None))
-        self.saveFormat.setItemText(8, QCoreApplication.translate("MainWindow", u"TIFF", None))
-        self.saveFormat.setItemText(9, QCoreApplication.translate("MainWindow", u"ICO", None))
-        self.saveFormat.setItemText(10, QCoreApplication.translate("MainWindow", u"AVIF", None))
-
-        self.resamplingAlgorithm.setItemText(0, QCoreApplication.translate("MainWindow", u"NEAREST", None))
-        self.resamplingAlgorithm.setItemText(1, QCoreApplication.translate("MainWindow", u"LANCZOS (Direkomendasikan)", None))
-        self.resamplingAlgorithm.setItemText(2, QCoreApplication.translate("MainWindow", u"BILINEAR", None))
-        self.resamplingAlgorithm.setItemText(3, QCoreApplication.translate("MainWindow", u"BICUBIC", None))
-        self.resamplingAlgorithm.setItemText(4, QCoreApplication.translate("MainWindow", u"BOX", None))
-        self.resamplingAlgorithm.setItemText(5, QCoreApplication.translate("MainWindow", u"HAMMING", None))
-        self.resamplingAlgorithm.setItemText(6, QCoreApplication.translate("MainWindow", u"MKS2013 (Rekomendasi Kedua)", None))
-        self.resamplingAlgorithm.setItemText(7, QCoreApplication.translate("MainWindow", u"MKS2021", None))
-
-        self.deleteOriginalFile.setText(QCoreApplication.translate("MainWindow", u"Hapus File Asli", None))
-        self.changeSettings.setText(QCoreApplication.translate("MainWindow", u"Ubah Pengaturan", None))
+#if QT_CONFIG(tooltip)
+        self.saveFormat.setToolTip("")
+#endif // QT_CONFIG(tooltip)
+        self.saveFormat.setInputMask("")
+        self.saveFormat.setPlaceholderText("")
+#if QT_CONFIG(tooltip)
+        self.resamplingAlgorithm.setToolTip("")
+#endif // QT_CONFIG(tooltip)
+        self.resamplingAlgorithm.setInputMask("")
+        self.resamplingAlgorithm.setPlaceholderText("")
+#if QT_CONFIG(tooltip)
+        self.hapusFileAsli.setToolTip("")
+#endif // QT_CONFIG(tooltip)
+        self.hapusFileAsli.setInputMask("")
+        self.hapusFileAsli.setPlaceholderText("")
+        self.changeSettings.setText(QCoreApplication.translate("MainWindow", u"Buka Pengaturan", None))
         self.continueCompression.setText(QCoreApplication.translate("MainWindow", u"Semuanya Beres, Lanjutkan!", None))
     # retranslateUi
 
