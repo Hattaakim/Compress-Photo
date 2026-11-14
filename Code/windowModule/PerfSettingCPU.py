@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'PerfSettingCPUPerfVbOmIz.ui'
+## Form generated from reading UI file 'PerfSettingsCPUjBBYIU.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.12.0
 ##
@@ -23,7 +23,9 @@ class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(305, 249)
+        MainWindow.resize(410, 215)
+        MainWindow.setMinimumSize(QSize(410, 215))
+        MainWindow.setMaximumSize(QSize(410, 215))
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.verticalLayout_4 = QVBoxLayout(self.centralwidget)
@@ -57,12 +59,15 @@ class Ui_MainWindow(object):
         self.verticalLayout_3.setObjectName(u"verticalLayout_3")
         self.label_3 = QLabel(self.centralwidget)
         self.label_3.setObjectName(u"label_3")
+        self.label_3.setMinimumSize(QSize(150, 0))
+        self.label_3.setMaximumSize(QSize(150, 16777215))
 
         self.verticalLayout_3.addWidget(self.label_3)
 
         self.label_4 = QLabel(self.centralwidget)
         self.label_4.setObjectName(u"label_4")
-        self.label_4.setMaximumSize(QSize(130, 16777215))
+        self.label_4.setMinimumSize(QSize(150, 0))
+        self.label_4.setMaximumSize(QSize(150, 16777215))
 
         self.verticalLayout_3.addWidget(self.label_4)
 
@@ -73,6 +78,7 @@ class Ui_MainWindow(object):
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.label_5 = QLabel(self.centralwidget)
         self.label_5.setObjectName(u"label_5")
+        self.label_5.setMinimumSize(QSize(20, 0))
         self.label_5.setMaximumSize(QSize(20, 16777215))
         self.label_5.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -80,6 +86,7 @@ class Ui_MainWindow(object):
 
         self.label_6 = QLabel(self.centralwidget)
         self.label_6.setObjectName(u"label_6")
+        self.label_6.setMinimumSize(QSize(20, 0))
         self.label_6.setMaximumSize(QSize(20, 16777215))
         self.label_6.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
