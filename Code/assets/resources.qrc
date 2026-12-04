@@ -39,10 +39,22 @@
         <file alias="tvp_fotoDitolak">i/tvp/fotoDitolak.png</file>
         <file alias="tvp_batalDiproses">i/tvp/batalDiproses.png</file>
 
-        <!-- (cs) COMPRESSION SETTINGS ICON-->
-        <file alias="cs_chooseFolderIcon">i/cs/chooseFolderIcon.png</file>
-        <file alias="cs_openSamplePhotoIcon">i/cs/openSamplePhotoIcon.png</file>
-        <file alias="cs_recommenddedSettingsIcon">i/cs/recommenddedSettingsIcon.png</file>
+        <!-- (as) APP SETTINGS ICON-->
+        <file alias="as_perfSettings0">i/as/perfSettings0.png</file>
+        <file alias="as_perfSettings1">i/as/perfSettings1.png</file>
+        <file alias="as_compressSettings0">i/as/compressSettings0.png</file>
+        <file alias="as_compressSettings1">i/as/compressSettings1.png</file>
+        <file alias="as_securitySettings0">i/as/securitySettings0.png</file>
+        <file alias="as_securitySettings1">i/as/securitySettings1.png</file> 
+
+        <file alias="as_openSamplePhotoIcon">i/as/openSamplePhotoIcon.png</file>
+        <file alias="as_recomendSettings">i/as/recomendSettings.png</file>
+        <file alias="as_chooseFolderIcon">i/as/chooseFolderIcon.png</file>
+        
+        <file alias="as_binaryFile">i/as/binaryFile.png</file>
+        <file alias="as_folderIcon">i/as/folderIcon.png</file>
+        <file alias="as_ramIcon">i/as/ramIcon.png</file>
+        <file alias="as_databaseIcon">i/as/dataBase.png</file>
 
         <!-- (is) IMAGE SAMPLE ICON-->
         <file alias="is_scaleUp">i/is/scaleUp.png</file>
@@ -55,5 +67,10 @@
         <file alias="st_showApp">i/st/showApp.png</file>
         <file alias="st_closeApp">i/st/closeApp.png</file>
         <file alias="st_aboutApp">i/st/aboutApp.png</file>
+
+        <!-- (ss) SPLASH SCREEN ICON-->
+        <file alias="ss_cpFlyer1">i/ss/cpFlyer1.png</file>
+        <file alias="ss_cpFlyer2">i/ss/cpFlyer2.png</file>
+        <file alias="ss_cpFlyer3">i/ss/cpFlyer3.png</file>
     </qresource>
 </RCC>
