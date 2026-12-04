@@ -2,6 +2,7 @@
 *.pyd
 *.pyc
 *.so
+.cpython-313.pyc
 __pycache__/
 
 # Unnecessary App Cache and Files (for commit)
