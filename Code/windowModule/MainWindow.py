@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'MainWindowGrfGDa.ui'
+## Form generated from reading UI file 'MainWindowGAknUs.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.12.0
 ##
@@ -50,6 +50,29 @@ class Ui_MainWindow(object):
         self.actionMinimkan_Aplikasi_ke_Baki = QAction(MainWindow)
         self.actionMinimkan_Aplikasi_ke_Baki.setObjectName(u"actionMinimkan_Aplikasi_ke_Baki")
         self.actionMinimkan_Aplikasi_ke_Baki.setCheckable(True)
+        self.actionDatabaseTemporer = QAction(MainWindow)
+        self.actionDatabaseTemporer.setObjectName(u"actionDatabaseTemporer")
+        self.actionDatabaseTemporer.setCheckable(True)
+        self.actionFolder_Aplikasi = QAction(MainWindow)
+        self.actionFolder_Aplikasi.setObjectName(u"actionFolder_Aplikasi")
+        self.actionFolder_Aplikasi.setCheckable(True)
+        self.actionPilih_Folder = QAction(MainWindow)
+        self.actionPilih_Folder.setObjectName(u"actionPilih_Folder")
+        self.actionPilih_Folder.setCheckable(True)
+        self.actionSimpan_Dalam_Folder_Aplikasi = QAction(MainWindow)
+        self.actionSimpan_Dalam_Folder_Aplikasi.setObjectName(u"actionSimpan_Dalam_Folder_Aplikasi")
+        self.actionSimpan_Di = QAction(MainWindow)
+        self.actionSimpan_Di.setObjectName(u"actionSimpan_Di")
+        self.actionGunakan_Enkripsi_untuk_Mengamankan_Database = QAction(MainWindow)
+        self.actionGunakan_Enkripsi_untuk_Mengamankan_Database.setObjectName(u"actionGunakan_Enkripsi_untuk_Mengamankan_Database")
+        self.actionGunakan_Enkripsi_untuk_Mengamankan_Database.setCheckable(True)
+        self.actionJangan_Gunakan_Enkripsi = QAction(MainWindow)
+        self.actionJangan_Gunakan_Enkripsi.setObjectName(u"actionJangan_Gunakan_Enkripsi")
+        self.actionJangan_Gunakan_Enkripsi.setCheckable(True)
+        self.bukaPengaturanDb = QAction(MainWindow)
+        self.bukaPengaturanDb.setObjectName(u"bukaPengaturanDb")
+        self.openDbSettings = QAction(MainWindow)
+        self.openDbSettings.setObjectName(u"openDbSettings")
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.verticalLayout = QVBoxLayout(self.centralwidget)
@@ -107,16 +130,16 @@ class Ui_MainWindow(object):
 
         self.horizontalLayout.addWidget(self.startVerify)
 
-        self.compressSettings = QToolButton(self.centralwidget)
-        self.compressSettings.setObjectName(u"compressSettings")
-        self.compressSettings.setMinimumSize(QSize(70, 80))
-        self.compressSettings.setMaximumSize(QSize(70, 80))
-        self.compressSettings.setStyleSheet(u"background-color:transparent;\n"
+        self.appSettings = QToolButton(self.centralwidget)
+        self.appSettings.setObjectName(u"appSettings")
+        self.appSettings.setMinimumSize(QSize(70, 80))
+        self.appSettings.setMaximumSize(QSize(70, 80))
+        self.appSettings.setStyleSheet(u"background-color:transparent;\n"
 "border:0px")
-        self.compressSettings.setIconSize(QSize(40, 40))
-        self.compressSettings.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        self.appSettings.setIconSize(QSize(40, 40))
+        self.appSettings.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
-        self.horizontalLayout.addWidget(self.compressSettings)
+        self.horizontalLayout.addWidget(self.appSettings)
 
         self.startCompress = QToolButton(self.centralwidget)
         self.startCompress.setObjectName(u"startCompress")
@@ -228,26 +251,11 @@ class Ui_MainWindow(object):
         self.menubar = QMenuBar(MainWindow)
         self.menubar.setObjectName(u"menubar")
         self.menubar.setGeometry(QRect(0, 0, 910, 33))
-        self.menuPengaturan = QMenu(self.menubar)
-        self.menuPengaturan.setObjectName(u"menuPengaturan")
-        self.menuJumlah_CPU_Digunakan = QMenu(self.menuPengaturan)
-        self.menuJumlah_CPU_Digunakan.setObjectName(u"menuJumlah_CPU_Digunakan")
-        self.menuMulai_Otomatis = QMenu(self.menuPengaturan)
-        self.menuMulai_Otomatis.setObjectName(u"menuMulai_Otomatis")
         self.menuTentang = QMenu(self.menubar)
         self.menuTentang.setObjectName(u"menuTentang")
         MainWindow.setMenuBar(self.menubar)
 
-        self.menubar.addAction(self.menuPengaturan.menuAction())
         self.menubar.addAction(self.menuTentang.menuAction())
-        self.menuPengaturan.addAction(self.menuJumlah_CPU_Digunakan.menuAction())
-        self.menuPengaturan.addAction(self.menuMulai_Otomatis.menuAction())
-        self.menuPengaturan.addSeparator()
-        self.menuPengaturan.addAction(self.actionMinimkan_Aplikasi_ke_Baki)
-        self.menuJumlah_CPU_Digunakan.addAction(self.cpuThreadAuto)
-        self.menuJumlah_CPU_Digunakan.addAction(self.cpuThreadUserSet)
-        self.menuMulai_Otomatis.addAction(self.autoStartOn)
-        self.menuMulai_Otomatis.addAction(self.autoStartOff)
         self.menuTentang.addAction(self.actionTentang_Aplikasi)
 
         self.retranslateUi(MainWindow)
@@ -266,6 +274,15 @@ class Ui_MainWindow(object):
         self.actionHalaman_Instagram.setText(QCoreApplication.translate("MainWindow", u"Halaman Instagram", None))
         self.actionHubungi_Developer_Email.setText(QCoreApplication.translate("MainWindow", u"Hubungi Developer (Email)", None))
         self.actionMinimkan_Aplikasi_ke_Baki.setText(QCoreApplication.translate("MainWindow", u"Minimkan Aplikasi ke Baki", None))
+        self.actionDatabaseTemporer.setText(QCoreApplication.translate("MainWindow", u"Gunakan Database Temporer", None))
+        self.actionFolder_Aplikasi.setText(QCoreApplication.translate("MainWindow", u"Folder Aplikasi", None))
+        self.actionPilih_Folder.setText(QCoreApplication.translate("MainWindow", u"Pilih Folder...", None))
+        self.actionSimpan_Dalam_Folder_Aplikasi.setText(QCoreApplication.translate("MainWindow", u"Simpan Dalam Folder Aplikasi", None))
+        self.actionSimpan_Di.setText(QCoreApplication.translate("MainWindow", u"Simpan Di...", None))
+        self.actionGunakan_Enkripsi_untuk_Mengamankan_Database.setText(QCoreApplication.translate("MainWindow", u"Gunakan Enkripsi untuk Mengamankan Database", None))
+        self.actionJangan_Gunakan_Enkripsi.setText(QCoreApplication.translate("MainWindow", u"Jangan Gunakan Enkripsi", None))
+        self.bukaPengaturanDb.setText(QCoreApplication.translate("MainWindow", u"Buka Pengaturan Database", None))
+        self.openDbSettings.setText(QCoreApplication.translate("MainWindow", u"Pengaturan Database", None))
         self.addJob.setText(QCoreApplication.translate("MainWindow", u"Tambah File\n"
 "atau Foto", None))
         self.deleteSelected.setText(QCoreApplication.translate("MainWindow", u"Hapus File\n"
@@ -274,8 +291,8 @@ class Ui_MainWindow(object):
 "File Terpilih", None))
         self.startVerify.setText(QCoreApplication.translate("MainWindow", u"Verifikasi\n"
 "File", None))
-        self.compressSettings.setText(QCoreApplication.translate("MainWindow", u"Pengaturan\n"
-"Kompresi", None))
+        self.appSettings.setText(QCoreApplication.translate("MainWindow", u"Pengaturan\n"
+"Aplikasi", None))
         self.startCompress.setText(QCoreApplication.translate("MainWindow", u"Mulai\n"
 "Kompresi", None))
         self.revealFile.setText(QCoreApplication.translate("MainWindow", u"Tunjukkan\n"
@@ -284,9 +301,6 @@ class Ui_MainWindow(object):
 "Tabel", None))
         self.runningProgress.setTitle(QCoreApplication.translate("MainWindow", u"Proses Sedang Berjalan", None))
         self.RunningProgressCaption.setText(QCoreApplication.translate("MainWindow", u"A bit caption about the process", None))
-        self.menuPengaturan.setTitle(QCoreApplication.translate("MainWindow", u"Performa", None))
-        self.menuJumlah_CPU_Digunakan.setTitle(QCoreApplication.translate("MainWindow", u"Jumlah CPU Digunakan", None))
-        self.menuMulai_Otomatis.setTitle(QCoreApplication.translate("MainWindow", u"Mulai Otomatis", None))
-        self.menuTentang.setTitle(QCoreApplication.translate("MainWindow", u"Informasi Lainnya", None))
+        self.menuTentang.setTitle(QCoreApplication.translate("MainWindow", u"Informasi", None))
     # retranslateUi
 
