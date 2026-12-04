@@ -1,0 +1,16 @@
+# Compiled Python / Cython Extensions
+*.pyd
+*.pyc
+*.so
+__pycache__/
+
+# Unnecessary App Cache and Files (for commit)
+Code/data/*.json
+Code/*.json
+*.aesKeyDoNotDelete
+*.rsaHashDoNotDelete
+*.kompresiFileDb
+*.db
+
+# Virtual Environment (Did Not Included)
+.venv/
