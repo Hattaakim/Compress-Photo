@@ -157,7 +157,7 @@ File</string>
        </widget>
       </item>
       <item>
-       <widget class="QToolButton" name="compressSettings">
+       <widget class="QToolButton" name="appSettings">
         <property name="minimumSize">
          <size>
           <width>70</width>
@@ -176,7 +176,7 @@ border:0px</string>
         </property>
         <property name="text">
          <string>Pengaturan
-Kompresi</string>
+Aplikasi</string>
         </property>
         <property name="iconSize">
          <size>
@@ -394,36 +394,12 @@ QProgressBar::chunk{
      <height>33</height>
     </rect>
    </property>
-   <widget class="QMenu" name="menuPengaturan">
-    <property name="title">
-     <string>Performa</string>
-    </property>
-    <widget class="QMenu" name="menuJumlah_CPU_Digunakan">
-     <property name="title">
-      <string>Jumlah CPU Digunakan</string>
-     </property>
-     <addaction name="cpuThreadAuto"/>
-     <addaction name="cpuThreadUserSet"/>
-    </widget>
-    <widget class="QMenu" name="menuMulai_Otomatis">
-     <property name="title">
-      <string>Mulai Otomatis</string>
-     </property>
-     <addaction name="autoStartOn"/>
-     <addaction name="autoStartOff"/>
-    </widget>
-    <addaction name="menuJumlah_CPU_Digunakan"/>
-    <addaction name="menuMulai_Otomatis"/>
-    <addaction name="separator"/>
-    <addaction name="actionMinimkan_Aplikasi_ke_Baki"/>
-   </widget>
    <widget class="QMenu" name="menuTentang">
     <property name="title">
-     <string>Informasi Lainnya</string>
+     <string>Informasi</string>
     </property>
     <addaction name="actionTentang_Aplikasi"/>
    </widget>
-   <addaction name="menuPengaturan"/>
    <addaction name="menuTentang"/>
   </widget>
   <action name="cpuThreadAuto">
@@ -484,6 +460,66 @@ QProgressBar::chunk{
    </property>
    <property name="text">
     <string>Minimkan Aplikasi ke Baki</string>
+   </property>
+  </action>
+  <action name="actionDatabaseTemporer">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Gunakan Database Temporer</string>
+   </property>
+  </action>
+  <action name="actionFolder_Aplikasi">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Folder Aplikasi</string>
+   </property>
+  </action>
+  <action name="actionPilih_Folder">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Pilih Folder...</string>
+   </property>
+  </action>
+  <action name="actionSimpan_Dalam_Folder_Aplikasi">
+   <property name="text">
+    <string>Simpan Dalam Folder Aplikasi</string>
+   </property>
+  </action>
+  <action name="actionSimpan_Di">
+   <property name="text">
+    <string>Simpan Di...</string>
+   </property>
+  </action>
+  <action name="actionGunakan_Enkripsi_untuk_Mengamankan_Database">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Gunakan Enkripsi untuk Mengamankan Database</string>
+   </property>
+  </action>
+  <action name="actionJangan_Gunakan_Enkripsi">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Jangan Gunakan Enkripsi</string>
+   </property>
+  </action>
+  <action name="bukaPengaturanDb">
+   <property name="text">
+    <string>Buka Pengaturan Database</string>
+   </property>
+  </action>
+  <action name="openDbSettings">
+   <property name="text">
+    <string>Pengaturan Database</string>
    </property>
   </action>
  </widget>
