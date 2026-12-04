@@ -7,10 +7,10 @@ __pycache__/
 # Unnecessary App Cache and Files (for commit)
 Code/data/*.json
 Code/*.json
-*.aesKeyDoNotDelete
-*.rsaHashDoNotDelete
-*.kompresiFileDb
-*.db
+Code/data/*.aesKeyDoNotDelete
+Code/data/*.rsaHashDoNotDelete
+Code/data/*.kompresiFileDb
+Code/data/*.db
 
 # Virtual Environment (Did Not Included)
 .venv/
