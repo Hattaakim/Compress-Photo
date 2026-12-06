@@ -605,15 +605,20 @@ class CompressFileBootScreen(QMainWindow, bootingScreen.Ui_MainWindow):
             if self.decryptMP.is_alive():
                 self.decryptMP.kill()
 
-            if decyStatus == 1:
-                self.sqlDb = backend.QNativeFileDatabase(self.dbFile)
-            elif decyStatus == 2:
-                MM_.showMsg(self, "Gagal Mendekripsi",
-                            f"Error ini tidak mungkin terjadi saat kondisi ideal. Sistem gagal mendekripsi file lama yang terkunci.\
-Ini berarti Anda kehilangan rekaman data Anda. Kode Kesalahan (Harap Laporkan Kepada Developer):\n[{errorMsg}]\n\
-Sebagai gantinya, sistem akan menginisiasi file database baru.")
-                self.initializeNewDatabase()
-            QTimer.singleShot(1000, self.startMainApp)
+            match decyStatus:
+                case 0:
+                    self.loadingText = "Database terenkripsi corrupt atau hilang. Membuat database baru"
+                    self.initializeNewDatabase()
+                case 1:
+                    self.sqlDb = backend.QNativeFileDatabase(self.dbFile)
+                case 2:
+                    self.loadingText = "Terjadi masalah saat mengurai database. Membuat database baru"
+                    MM_.showMsg(self, "Gagal Mendekripsi",
+                                f"Error ini tidak mungkin terjadi saat kondisi ideal. Sistem gagal mendekripsi file lama yang terkunci.\
+    Ini berarti Anda kehilangan rekaman data Anda. Kode Kesalahan (Harap Laporkan Kepada Developer):\n[{errorMsg}]\n\
+    Sebagai gantinya, sistem akan menginisiasi file database baru.")
+                    self.initializeNewDatabase()
+            QTimer.singleShot(2500, self.startMainApp)
     
     def initializeNewDatabase(self):
         """Menyiapkan sebuah database baru yang kosong saat sistem gagal
@@ -962,8 +967,8 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
             self.ecoQOS.setPowerMode(1)
             self.systemTray.hide()
         except Exception as e:
-            MM_.showMsg(self, "Terjadi Kesalahan - API Windows",
-                        f"{e}", QMessageBox.Icon.Warning, QMessageBox.StandardButton.Ok)
+            MM_.showMsg(self, "Informasi Kompatibilitas Windows",
+                        f"{e}", QMessageBox.Icon.Information, QMessageBox.StandardButton.Ok)
         self.show()
         self.raise_()
     

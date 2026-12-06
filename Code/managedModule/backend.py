@@ -373,7 +373,7 @@ class Process_pPState(ctypes.Structure):
 class WinAPIError(Exception):
     def __init__(self, messages, error:int):
         self.errorCode = {5: "Akses Ditolak (Kurang izin sistem)",
-                          87: "Windows API Anda tidak mendukung (depreciated)",
+                          87: "Mode hemat daya EcoQoS tetap diterapkan, namun statusnya tidak dapat diverifikasi secara otomatis pada versi Windows ini.",
                           6: "Kesalahan penanganan Handle"
         }
         super().__init__(f"{messages}: {self.errorCode.get(error, "Kesalahan Tidak Diketahui (Hubungi Developer Segera)")}")
