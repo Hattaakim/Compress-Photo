@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'encryptionWindowEhvJMH.ui'
+## Form generated from reading UI file 'encryptionWindowfjaOJD.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.12.0
 ##
@@ -22,9 +22,9 @@ class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(317, 410)
-        MainWindow.setMinimumSize(QSize(300, 105))
-        MainWindow.setMaximumSize(QSize(16777215, 16777215))
+        MainWindow.resize(318, 410)
+        MainWindow.setMinimumSize(QSize(318, 410))
+        MainWindow.setMaximumSize(QSize(318, 410))
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.verticalLayout = QVBoxLayout(self.centralwidget)
