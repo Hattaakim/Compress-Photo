@@ -1,6 +1,5 @@
 from PySide6.QtWidgets import (QAbstractItemView, 
-                               QApplication, QFileDialog, QFileSystemModel, 
-                               QGraphicsScene, QGraphicsView, 
+                               QApplication, QFileDialog, QGraphicsScene, QGraphicsView, 
                                QMainWindow, QMessageBox, 
                                QStyledItemDelegate, QTableView, 
                                QTreeView, QSystemTrayIcon, QMenu)
@@ -8,13 +7,13 @@ from PySide6.QtCore import (QCoreApplication, QEvent, QFile,
                             QIODevice, QModelIndex, 
                             QObject, QSize, QStandardPaths, 
                             QThread, QTimer, Qt, Signal)
-from PySide6.QtGui import (QBrush, QColor, QIcon, QImage, QAction,
+from PySide6.QtGui import (QIcon, QImage, QAction,
                            QPainter, QPixmap, QStandardItem, 
                            QStandardItemModel)
 from PySide6.QtNetwork import (QLocalServer, QLocalSocket)
 from PySide6.QtSql import (QSqlRecord, QSqlTableModel)
 
-import sys, os, math, shiboken6, gc, subprocess, pillow_heif, io, tempfile, webbrowser, random
+import sys, os, math, shiboken6, gc, subprocess, pillow_heif, io, tempfile, webbrowser
 from datetime import datetime
 from dataclasses import dataclass
 from typing import Literal, Callable
@@ -551,13 +550,13 @@ class CompressFileBootScreen(QMainWindow, bootingScreen.Ui_MainWindow):
         self.decryptMP = None
         self.fetchDecryptTimer = QTimer(self)
 
-        ##### Init Code #####
-        self.initGUI()
-
         ##### signal & slots #####
         self.dynamicLoadingTimer.timeout.connect(self.dynamicLoadingPointer)
         self.photoChangerTimer.timeout.connect(self.dynamicFlyerPoster)
         self.fetchDecryptTimer.timeout.connect(self.fetchDecryption)
+
+        ##### Init Code #####
+        self.initGUI()
 
     def initGUI(self):
         """Kode untuk mempersiapkan tampilan aplikasi"""
@@ -1398,6 +1397,31 @@ WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1""",
         self.universalTableView.setItemDelegateForColumn(2, self.delegateTableLeftAlign)
         for i in range(3,5):
             self.universalTableView.setItemDelegateForColumn(i, self.delegateTableCenterAlign)
+    
+    def cleanUpEncyCache(self):
+        """Kode untuk membersihkan cache enkripsi jika user
+        tidak mengenkripsi file (siapa tahu ada)"""
+        from managedModule import vpiEncryption
+        veInstance = vpiEncryption.VPIEncryption(fileDir=self.sqlDb.dbPath if self.sqlDb.dbPath != ":memory:"
+                                                 else os.path.join(self.appPathJustDir, "data", "compressFileDb.db"))
+        veInstance.initEncryptionData()
+        try:
+            for _, encyFile in veInstance.encryptionData.items():
+                if os.path.isfile(encyFile):
+                    os.remove(encyFile)
+                else:
+                    pass
+        except Exception:
+            pass
+
+    def closeSQLConn(self):
+        """Fungsi untuk menutup database sistem
+        saat aplikasi mau ditutup dan db disimpan"""
+        self.universalTableView.setModel(None)
+        self.sqlTableModel.clear()
+        self.sqlTableModel.deleteLater()
+        QCoreApplication.processEvents()
+        self.sqlDb.closeDatabase()
 
     def closeWindow(self, forceClose=False):
         """Konfirmasi pertanyaan sebelum menutup jendela"""
@@ -1417,33 +1441,28 @@ WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1""",
                                     "Apakah Anda ingin menutup aplikasi ini?",
                                     QMessageBox.Icon.Question, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
                 if jawaban == QMessageBox.Yes:
+                    self.hide()
+                    dbSaveMode = self.userPersonalization.getUserConfig('dbAndSecurity', 0)
                     encyStatus = self.userPersonalization.getUserConfig('dbAndSecurity', 1)
-                    if encyStatus == 0:
-                        self.hide()
-                        self.universalTableView.setModel(None)
-                        self.sqlTableModel.clear()
-                        self.sqlTableModel.deleteLater()
-                        QCoreApplication.processEvents()
-
-                        self.sqlDb.closeDatabase()
-
-                        from managedModule import vpiEncryption
-                        veInstance = vpiEncryption.VPIEncryption(fileDir=self.sqlDb.dbPath)
+                    if dbSaveMode == 0:
                         try:
-                            for _, encyFile in veInstance.encryptionData.items():
-                                if os.path.isfile(encyFile):
-                                    os.remove(encyFile)
-                                else:
-                                    pass
+                            self.cleanUpEncyCache()
+                            os.remove(os.path.join(self.appPathJustDir, "data", "compressFileDb.db"))
                         except Exception:
                             pass
-
                         WM_.closeWindow(HomeScreen)
                         sys.exit(0)
                     
-                    elif encyStatus == 1:
-                        _jl = WM_.openWindow(jendelaClosingEnkripsi, self.sqlDb)
-                        WM_.closeWindow(HomeScreen)
+                    elif dbSaveMode == 1:
+                        self.closeSQLConn()
+                        if encyStatus == 0:
+                            self.cleanUpEncyCache()
+                            WM_.closeWindow(HomeScreen)
+                            sys.exit(0)
+                        
+                        elif encyStatus == 1:
+                            _jl = WM_.openWindow(jendelaClosingEnkripsi, self.sqlDb)
+                            WM_.closeWindow(HomeScreen)
 
             else:
                 MM_.showMsg(self, "Oops.. Tidak Sekarang!",
@@ -1467,7 +1486,7 @@ class jendelaClosingEnkripsi(QMainWindow, encryptionWindow.Ui_MainWindow):
 
         #### LOADING POINTER VAR ####
         self.dynamicPointerTimer = QTimer(self)
-        self.currentLoadingText = "Bekerja keras mengamankan data Anda. Mohon tunggu"
+        self.currentLoadingText = "Sedang mengamankan data Anda. Mohon tunggu"
         self.currentPointerPos = 0
 
         #### Multiprocessing Const ####
@@ -1485,7 +1504,7 @@ class jendelaClosingEnkripsi(QMainWindow, encryptionWindow.Ui_MainWindow):
     
     def initGUI(self):
         """Mempersiapkan GUI agar siap di gunakan"""
-        self.setWindowTitle("Compress Photo - Menutup Aplikasi")
+        self.setWindowTitle("Compress Photo v2.0 - Menutup Aplikasi")
         self.setWindowIcon(QIcon(self.appIcon))
         self.appLogo.setScaledContents(True)
         self.appLogo.setPixmap(QPixmap(self.appIcon))
@@ -1503,7 +1522,7 @@ class jendelaClosingEnkripsi(QMainWindow, encryptionWindow.Ui_MainWindow):
     
     def encyScene(self):
         """Merangkai seluruh scene yang dibutuhkan untuk mengenkripsi"""
-        self.currentLoadingText = "Menyiapkan proses. Harap tunggu sebentar"
+        self.currentLoadingText = "Mengambil koneksi database yang masih ada"
         QTimer.singleShot(2000, self.tryEncyDb0)
     
     def tryEncyDb0(self):
@@ -1514,7 +1533,7 @@ class jendelaClosingEnkripsi(QMainWindow, encryptionWindow.Ui_MainWindow):
     
     def tryEncyDb1(self):
         """Coba mengolah file db untuk dienkripsi"""
-        self.currentLoadingText = "Mengenkripsi database dengan aman di latar belakang (harap jangan tutup jendela ini)"
+        self.currentLoadingText = "Mengenkripsi database (harap jangan tutup jendela ini)"
         _dbPath = self.sqlConn.dbPath
         _keyringPass = backend.getKeyringPass()
 
