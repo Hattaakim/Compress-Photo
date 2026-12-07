@@ -233,9 +233,16 @@ class SingleInstance(QApplication):
             conn.readAll()
         ).decode(errors="ignore")
         if data.strip() == "APP_ALREADY_RUNNING":
-            WM_.allWindow[WM_.activeWindowKey].showNormal()
-            WM_.allWindow[WM_.activeWindowKey].raise_()
-            WM_.allWindow[WM_.activeWindowKey].activateWindow()
+            if WM_.mainWindowKey != None:
+                mWnd = WM_.allWindow[WM_.mainWindowKey]
+                mWnd.showNormal()
+                mWnd.raise_()
+                mWnd.activateWindow()
+            else:
+                mWnd = WM_.allWindow[WM_.activeWindowKey]
+                mWnd.showNormal()
+                mWnd.raise_()
+                mWnd.activateWindow()
 
     def cleanSocket(self):
         if self.server:
@@ -483,9 +490,11 @@ class WindowManager:
     """Window Manager Instance"""
     def __init__(self):
         self.allWindow = {}
+        self.mainWindowKey = None
         self.activeWindowKey = None
 
     def openWindow(self, wClass, *args, **kwargs):
+        self.mainWindowKey = wClass if wClass == HomeScreen else None
         self.activeWindowKey = wClass
         if wClass not in self.allWindow:
             self.allWindow[wClass] = wClass(*args, **kwargs)
@@ -1417,6 +1426,18 @@ WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1""",
                         QCoreApplication.processEvents()
 
                         self.sqlDb.closeDatabase()
+
+                        from managedModule import vpiEncryption
+                        veInstance = vpiEncryption.VPIEncryption(fileDir=self.sqlDb.dbPath)
+                        try:
+                            for _, encyFile in veInstance.encryptionData.items():
+                                if os.path.isfile(encyFile):
+                                    os.remove(encyFile)
+                                else:
+                                    pass
+                        except Exception:
+                            pass
+
                         WM_.closeWindow(HomeScreen)
                         sys.exit(0)
                     
@@ -2753,9 +2774,6 @@ if __name__ == "__main__":
     app = SingleInstance(sys.argv)
     MM_ = MessageBoxManager()
     if app.isRunning:
-        MM_.showMsg(None, "Informasi",
-                    "Aplikasi sudah berjalan di perangkat Anda. Silahkan cek kembali!",
-                    QMessageBox.Icon.Information, QMessageBox.StandardButton.Ok)
         sys.exit(0)
 
     else:
