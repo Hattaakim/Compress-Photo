@@ -179,7 +179,7 @@ class UserPersonalization:
     def onFirstRun(self):
         """Fungsi untuk mendeteksi/menciptakan file config saat aplikasi baru berjalan"""
         defaultConfigStruct = {
-            "perfAndSystems": {"threadUsageMode": 0, "threadUsageUserDefinied": 0,
+            "perfAndSystems": {"threadUsageMode": 1, "threadUsageUserDefinied": 0,
                                "autoStartEnabled": 0, "minimizeTrayEnabled": 0},
             "compressSettings": {"megaPixel": 12, "compressRatio": 85, "saveLoc": "default",
                                  "saveFormat": "JPEG", "deleteOriFile": 0, "resamplingAlgorithm": 1},
