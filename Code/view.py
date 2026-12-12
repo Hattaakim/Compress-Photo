@@ -108,6 +108,27 @@ def humanReadableSize(fileSize):
     i = min(int(math.log(abs(fileSize), 1024)), len(units)-1)
     return f"{fileSize / (1024**i):.2f} {units[i]}"
 
+class SQLInsertBulkFileWorker(QThread):
+    """Worker class async untuk menginsert many ke sql"""
+    errorSignal = Signal(str)
+    doneSignal = Signal(bool)
+
+    def __init__(self, dbConn, dataToInsert):
+        super().__init__()
+        self.sqlDb = dbConn
+        self.dataToInsert = dataToInsert
+
+    def run(self):
+        try:
+            self.sqlDb.executeQuery(
+                querySQL="INSERT INTO newFileTable(fileName, fileDir, fileExt) VALUES (?,?,?)",
+                params=self.dataToInsert, isMultipleParams=True
+            )
+            self.doneSignal.emit(True)
+
+        except Exception as e:
+            self.errorSignal.emit(f"{e}")
+
 class ImgVerifyWorker(QThread):
     """Worker class async untuk memverifikasi file foto pada halaman sample foto"""
     imgSuccess = Signal(QImage, str, str, float)
@@ -1454,8 +1475,8 @@ WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1""",
                         sys.exit(0)
                     
                     elif dbSaveMode == 1:
-                        self.closeSQLConn()
                         if encyStatus == 0:
+                            self.closeSQLConn()
                             self.cleanUpEncyCache()
                             WM_.closeWindow(HomeScreen)
                             sys.exit(0)
@@ -2010,10 +2031,11 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
         self.saveCloseTimerAnimation = QTimer(self)
         self.countPoint = 1
 
-        #### CONST untuk secondary thread buat fetch file
+        #### CONST untuk secondary thread buat fetch file & insert database
         self.pConn, self.cConn = Pipe()
         self.fetchFileMP = None
         self.fetchFileMPTimer = QTimer(self)
+        self.insertBulkFileWorker = None
 
         #### Drag And Drop Filter ####
         self.photoTableDropFilter = TableViewDragnDropFilter(self.photoTableView, self.photoTableModel, self.sqlDb, 'File', self)
@@ -2264,30 +2286,40 @@ class PilihFileAtauFolder(QMainWindow, selectNewFile.Ui_MainWindow):
                 self.fetchFileMP.kill()
 
             if len(allFiles) > 0:
-                hasil1 = self.sqlDb.selectQuery(querySQL="SELECT fileDir FROM newFileTable")
-                hasil2 = self.sqlDb.selectQuery(querySQL="SELECT fileDir FROM fileJobTable")
-                existingFiles = {file[0] for file in hasil1} | {file[0] for file in hasil2}
+                hasil1 = self.sqlDb.selectQuery(querySQL="SELECT fileDir FROM newFileTable UNION SELECT fileDir FROM fileJobTable")
+                existingFiles = {row[0] for row in hasil1} 
+
+                splitext = os.path.splitext
+                normpath = os.path.normpath
+                basename = os.path.basename
                 dataToInsert = []
 
                 for file in allFiles:
-                    fileExt = os.path.splitext(file)[1].lower()
+                    fileExt = splitext(file)[1].lower()
                     if fileExt not in self.validExt:
                         continue
-                    fileNormPath = os.path.normpath(file)
+                    fileNormPath = normpath(file)
                     if fileNormPath in existingFiles:
                         continue
-                    if not os.path.isfile(file):
-                        continue
-                    dataToInsert.append((os.path.basename(file), fileNormPath, fileExt))
+                    dataToInsert.append((basename(file), fileNormPath, fileExt))
                     existingFiles.add(fileNormPath)
                 
                 if dataToInsert:
-                    self.sqlDb.executeQuery(
-                        querySQL="INSERT INTO newFileTable(fileName, fileDir, fileExt) VALUES (?,?,?)",
-                        params=dataToInsert, isMultipleParams=True
-                    )
-            
+                    self.insertBulkFileWorker = SQLInsertBulkFileWorker(dbConn=self.sqlDb, dataToInsert=dataToInsert)
+                    self.insertBulkFileWorker.errorSignal.connect(self.processFileQueueErrorSignal)
+                    self.insertBulkFileWorker.doneSignal.connect(self.processFileQueueDoneSignal)
+                    self.insertBulkFileWorker.start()
+
+    def processFileQueueDoneSignal(self, status):
+        if status == True:
             self.closeWindowEmitSignal()
+
+    def processFileQueueErrorSignal(self, errMsg):
+        """Memproses pesan error dari QThread"""
+        MM_.showMsg(self, "Oops... Ada Kesalahan di Worker Thread",
+                    f"Proses Worker Thread gagal memasukkan data foto ke dalam database. Laporkan kesalahan ini:\n[{errMsg}]",
+                    QMessageBox.Icon.Warning, QMessageBox.StandardButton.Ok)
+        self.closeWindowEmitSignal()
 
     def closeWindowEmitSignal(self):
         """Tutup jendela ini dan diawali dengan mengemit sinyal kepada mainthread"""
