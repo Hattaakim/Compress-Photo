@@ -1613,7 +1613,7 @@ class pengaturanApp(QMainWindow, appSettings.Ui_MainWindow):
         self.dbIcon = ":/as_databaseIcon"
 
         #### User Personalization ####
-        self.appFullPath = sys.executable if getattr(sys, 'frozen', False) else __file__
+        self.appFullPath = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else __file__)
         self.userPersonalization = upPassThrough
         self.bootStart = backend.QNativeBootStart(self.appFullPath)
 
@@ -1677,7 +1677,7 @@ class pengaturanApp(QMainWindow, appSettings.Ui_MainWindow):
         #### SIGNAL & SLOTS FOR perfAndSystems SETTINGS ####
         self.letAppDecideCore.clicked.connect(self.threadPreferenceChanged)
         self.userDefiniedCPU.valueChanged.connect(self.onUserChangeCore)
-        self.autoStart.clicked.connect(self.autoStartCheckState)
+        self.autoStart.checkStateChanged.connect(self.autoStartCheckState)
 
         #### SIGNAL & SLOTS FOR compressSettings SETTINGS ####
         self.deleteOriginalFile.clicked.connect(self.onDeleteFileCheck)
@@ -1814,10 +1814,11 @@ padding-left: 6px""")
     def autoStartCheckState(self):
         """Nyalakan/Matikan Auto Start"""
         currentState = self.autoStart.isChecked()
+        print(currentState)
         if currentState == True:
-            self.bootStart.disableAutoStart()
-        elif currentState == False:
             self.bootStart.enableAutoStart()
+        elif currentState == False:
+            self.bootStart.disableAutoStart()
     
     def commitPerfAndSysSettings(self):
         """Fungsi untuk mengcommit perubahan pada bagian pengaturan performa dan sistem"""

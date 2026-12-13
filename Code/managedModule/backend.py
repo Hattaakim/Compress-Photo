@@ -107,7 +107,7 @@ class QNativeBootStart:
     def __init__(self, appPathPassThrought):
         self.appName = "Compress Photo"
         self.appFullPath = QDir.toNativeSeparators(
-            appPathPassThrought
+            os.path.join(appPathPassThrought, "Compress Photo.exe")
         )
         self.osType = platform.system()
         self.qtRegSettings = None
