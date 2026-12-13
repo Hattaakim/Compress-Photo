@@ -512,6 +512,7 @@ class WindowManager:
         self.allWindow = {}
         self.mainWindowKey = None
         self.activeWindowKey = None
+        self.silentStartup = False
 
     def openWindow(self, wClass, *args, **kwargs):
         self.mainWindowKey = wClass if wClass == HomeScreen else None
@@ -520,9 +521,10 @@ class WindowManager:
             self.allWindow[wClass] = wClass(*args, **kwargs)
 
         window = self.allWindow[wClass]
-        window.show()
-        window.raise_()
-        window.activateWindow()
+        if self.silentStartup == False:
+            window.show()
+            window.raise_()
+            window.activateWindow()
         return window
 
     def closeWindow(self, wClass):
@@ -540,9 +542,12 @@ class WindowManager:
 ######## Window Class GUI #########
 class CompressFileBootScreen(QMainWindow, bootingScreen.Ui_MainWindow):
     """Pastikan selalu memulai aplikasi dari jendela ini"""
-    def __init__(self):
+    def __init__(self, startUpFlag:bool=False):
         super().__init__()
         self.setupUi(self)
+
+        ##### Start Up Flag Const
+        self.startUpFlag = startUpFlag
 
         ##### Asset Const for Window #####
         self.appIcon = ':/ai_appDefaultIcon'
@@ -690,17 +695,22 @@ Mohon laporkan pada developer aplikasi jika pesan ini muncul!", QMessageBox.Icon
         """Fungsi untuk lanjut pada halaman utama aplikasi"""
         self.hide()
         self.dynamicLoadingTimer.stop()
-        WM_.openWindow(HomeScreen, self.userPersonalization, self.sqlDb)
+        WM_.openWindow(HomeScreen, self.userPersonalization, self.sqlDb, self.startUpFlag)
         WM_.closeWindow(CompressFileBootScreen)
+        WM_.silentStartup = False
 
     def closeEvent(self, event):
         event.ignore()
 
 class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
-    def __init__(self, userPersonalization:backend.UserPersonalization, sqlDb:backend.QNativeFileDatabase):
+    def __init__(self, userPersonalization:backend.UserPersonalization, sqlDb:backend.QNativeFileDatabase, startUpFlag:bool=False):
         """Initialize the Window as QMainWindow"""
         super().__init__()
         self.setupUi(self)
+
+        #### CONST For Start Up 
+        self.startUpFlag = startUpFlag
+
         #### CONST For Icon ####
         self.saberPButton = {self.addJob: [':/hs_addJobIcon0', ':/hs_addJobIcon1'],
                              self.deleteSelected: [':/hs_deleteSelected0', ':/hs_deleteSelected1'],
@@ -847,6 +857,7 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         self.initAsyncService()
         self.changePage("Foto Baru", 0)
         self.initSystemTray()
+        self.initStartUp()
 
         #### SIGNAL AND SLOT for Page Navigator ####
         self.pageNavigator.clicked.connect(self.pageNavigatorClicked)
@@ -876,6 +887,17 @@ class HomeScreen(QMainWindow, MainWindow.Ui_MainWindow):
         self.universalTableView.clicked.connect(self.universalTableRowClicked)
 
     ##### INIT CODE - function #####
+    def initStartUp(self):
+        """Kode untuk menangani args --sil-start dengan
+menghide window dan memindahkannya ke systemtray"""
+        if self.startUpFlag == True:
+            try:
+                self.ecoQOS.setPowerMode(0)
+            except Exception as e:
+                MM_.showMsg(self, "Sedikit Masalah Kompatibilitas - API Windows", f"{e}",
+                            QMessageBox.Icon.Information)
+            self.systemTray.show()
+
     def initTreePageNavigator(self):
         """prepare page navigator berbentuk tree view"""
         for (ortu, anakanak), (ikonOrtu, ikonAnakAnak) in zip(
@@ -1451,8 +1473,8 @@ WHERE isSupported != 1 OR isNotCorrupted != 1 OR isNotVirus != 1""",
             try:
                 self.ecoQOS.setPowerMode(0)
             except Exception as e:
-                MM_.showMsg(self, "Terjadi Kesalahan - API Windows", f"{e}",
-                            QMessageBox.Icon.Warning)
+                MM_.showMsg(self, "Sedikit Masalah Kompatibilitas - API Windows", f"{e}",
+                            QMessageBox.Icon.Information)
             self.systemTray.show()
             self.hide()
 
@@ -1580,7 +1602,7 @@ class jendelaClosingEnkripsi(QMainWindow, encryptionWindow.Ui_MainWindow):
                 self.currentLoadingText = "Database berhasil dienkripsi. Aplikasi menutup secara otomatis"
                 QTimer.singleShot(2000, self.closeAppCompletely)
             elif encyStatus == 2:
-                self.currentLoadingText = "PERINGATAN: File Database Hilang. Database dibuat ulang saat aplikasi dibuka kembali"
+                self.currentLoadingText = "Informasi: File Database lama hilang atau tidak ada. Database akan dibuat ulang saat aplikasi dimuat kembali"
                 QTimer.singleShot(2000, self.closeAppCompletely)
 
     def closeAppCompletely(self):
@@ -1814,9 +1836,9 @@ padding-left: 6px""")
     def autoStartCheckState(self):
         """Nyalakan/Matikan Auto Start"""
         currentState = self.autoStart.isChecked()
-        print(currentState)
         if currentState == True:
             self.bootStart.enableAutoStart()
+            
         elif currentState == False:
             self.bootStart.disableAutoStart()
     
@@ -2823,7 +2845,8 @@ class TentangAplikasi(QMainWindow, aboutApp.Ui_MainWindow):
         self.hide()
 
 if __name__ == "__main__":
-    app = SingleInstance(sys.argv)
+    sysArgs = sys.argv
+    app = SingleInstance(sysArgs)
     MM_ = MessageBoxManager()
     if app.isRunning:
         sys.exit(0)
@@ -2831,6 +2854,9 @@ if __name__ == "__main__":
     else:
         app.setQuitOnLastWindowClosed(False)
         WM_ = WindowManager()
-        firstPage = WM_.openWindow(CompressFileBootScreen)
-        firstPage.raise_()
+        if "--sil-start" in sysArgs:
+            WM_.silentStartup = True
+            firstPage = WM_.openWindow(CompressFileBootScreen, True)
+        else:
+            firstPage = WM_.openWindow(CompressFileBootScreen)
         app.exec()

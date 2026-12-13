@@ -126,12 +126,12 @@ class QNativeBootStart:
             QDir().mkpath(autoStartDir)
             self.linuxAutoStartFp = f"{autoStartDir}/{self.appName}.desktop"
             self.linuxAutoStartItem = ['[Desktop Entry]', 'Type=Application', f'Name={self.appName}',
-                                       f'Exec="{self.appFullPath}"','Terminal=false']
+                                       f'Exec="{self.appFullPath}" --sil-start','Terminal=false', 'X-GNOME-Autostart-enabled=true']
 
     def enableAutoStart(self):
         """By Enabling auto start, app can start at every booting"""
         if self.osType == "Windows":
-            self.qtRegSettings.setValue(self.appName, f'"{self.appFullPath}"')
+            self.qtRegSettings.setValue(self.appName, f'"{self.appFullPath}" --sil-start')
 
         elif self.osType == "Linux":
             file = QFile(self.linuxAutoStartFp)
